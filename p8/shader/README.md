@@ -14,9 +14,9 @@
 
 ## Motivación
 
-Mi primera idea fue hacer una **postimagen** (*afterimage*): mirar fijamente el centro de un patrón saturado durante unos segundos y, al cambiar a un fondo neutro, seguir viendo el patrón con los colores invertidos. Se podía resolver con dos fases controladas por `u_time` (patrón y fondo blanco).
+Mi primera idea fue hacer una **postimagen**: mirar fijamente el centro de un patrón saturado durante unos segundos y, al cambiar a un fondo neutro, seguir viendo el patrón con los colores invertidos.
 
-Después decidí hacer otro tipo de efecto, el de las **ilusiones ópticas de patrones**, en las que una imagen estática o con poco movimiento parece moverse, girar o flotar. Me quedé con una composición de rombos concéntricos en blanco y negro con un círculo central desfasado y un punto de fijación, porque con muy pocas operaciones consigue un efecto visual llamativo, lo que encaja bien con la restricción de *tiny code*.
+Después decidí por hacer otro tipo de efecto, el de las **ilusiones ópticas de patrones**, en las que una imagen estática o con poco movimiento parece moverse, girar o flotar. Me quedé con una composición de rombos concéntricos en blanco y negro con un círculo central desfasado y un punto de fijación.
 
 ## Código
 

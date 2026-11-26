@@ -6,7 +6,9 @@
 
 **Demo/Repositorio:** [CodeSandbox](https://codesandbox.io/p/sandbox/naughty-wilbur-nydznn)
 
+https://github.com/user-attachments/assets/13832207-8f37-4541-b6ff-2a810a5343b5
 
+En x2, el enlace del *vídeo de captura* lleva al original.
 
 ## Descripción del trabajo realizado
 

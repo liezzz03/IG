@@ -74,7 +74,7 @@ El juego combina **Ammo.js** (colisiones, cajas, rayos de suelo) y **tween.js** 
 - Ammo.js (`ammojs-typed`): <https://github.com/kripken/ammo.js> · <https://github.com/giniedp/ammojs-typed>
 - Bullet Physics (documentación de las clases que expone Ammo.js): <https://pybullet.org/Bullet/BulletFull/>
 - Scripts y ejemplos de la asignatura: texturas, iluminación, tween.js y Ammo.js.
-- Asistente de IA: usé **Gemini** como apoyo puntual. [Conversación](https://share.gemini.google/HYfi89XoTAlz)
+- Asistente de IA: usé **Gemini** como apoyo puntual. La [conversación](https://share.gemini.google/HYfi89XoTAlz) es una reconstrucción de las preguntas que se hizo puesto que se perdió la original.
 
 ---
 _Proyecto académico para el curso 2026/2027._

@@ -34,12 +34,12 @@ El juego combina **Ammo.js** (colisiones, cajas, rayos de suelo) y **tween.js** 
 - **Stickman:** cápsula (`btCapsuleShape`) con fricción 0 y rotación bloqueada, movida directamente por velocidad. El cuerpo gráfico está hecho con cilindros y esferas, y las piernas y brazos cuelgan de **pivotes** que se balancean al caminar, saltar o llevar una caja.
 - **Detección de suelo con rayos:** `rayTest` con tres rayos bajo los pies y una máscara de colisión que ignora al jugador y a los objetos que caen, para poder saltar solo cuando se pisa algo.
 - **Grupos de colisión:** los objetos que caen (`FALL_GROUP`) chocan con el suelo, la tinta y las cajas, pero no con el jugador. El golpe al stickman se comprueba aparte por distancia, lo que permite quitar una vida sin que el cuerpo reaccione con un empujón físico.
-- **Bandera que ondea y cambia de color:** la tela es un `PlaneGeometry` con varios segmentos cuyos vértices se desplazan cada fotograma con una onda sinusoidal (más amplitud lejos del mástil). Al pasar el stickman, el color cambia de rojo a verde y un tween (`Back.Out` con `yoyo`) agranda y encoge la tela.
+- **Bandera que ondea y cambia de color:** la tela es un `PlaneGeometry` con varios segmentos cuyos vértices se desplazan cada fotograma. Al pasar el stickman, el color cambia de rojo a verde y un tween (`Back.Out` con `yoyo`) agranda y encoge la tela.
 - **Tweens usados (tween.js):** pulso de las banderas, giro del anillo de la meta, fragmentos de las paredes al romperse (salen despedidos, giran y se encogen), desaparición de los objetos caídos, destello rojo al recibir un golpe, aparición y desvanecimiento de los mensajes, oscurecimiento del ambiente al subir la dificultad, balanceo de los árboles, transición de cámara 2D↔3D, cartel de victoria elástico (`Elastic.Out`) y salto de celebración (`yoyo` + `repeat(Infinity)`).
 - **Texturas procedurales:** todas las texturas (hierba, tierra, piedra, ladrillo, oro, meteoritos...) se generan con **canvas 2D** y una semilla, sin cargar imágenes. Se usa un generador de números pseudoaleatorio para que sean reproducibles.
 - **Iluminación y sombras:** `HemisphereLight` más `DirectionalLight` con sombras (`shadowMap` 2048×2048) que sigue al jugador.
 - **Doble aspecto 2D/3D:** el juego empieza en un estilo **blanco y negro plano** (materiales `MeshBasicMaterial`) y puede cambiar a una vista **3D texturizada**. La vista 2D se consigue aplastando el mundo en z (`world.scale.z = 0.02`), y la transición anima a la vez la cámara y esa escala.
-- **Escenario:** montañas y nubes con **parallax**, sol, agua, árboles que se mecen y **hierba con viento** (`InstancedMesh`, cada brizna con su fase). Cuando la dificultad sube aparece lluvia.
+- **Escenario:** montañas y nubes con **parallax**, sol, agua, árboles que se mecen y **hierba con viento**. Cuando la dificultad sube aparece lluvia.
 - **Nivel generado por código:** `generateLevel()` construye el recorrido a partir de una lista de tramos (`PLAN`) con combinaciones de huecos, paredes y torres, y coloca las cajas y las banderas.
 
 ### Interfaz
@@ -47,7 +47,6 @@ El juego combina **Ammo.js** (colisiones, cajas, rayos de suelo) y **tween.js** 
 - **Panel (arriba a la izquierda):** bandera actual, vidas, vista, tiempo, barra de tinta, barra de recorrido y si se lleva una caja, junto con los controles y un botón para cambiar de vista.
 - **Mensajes:** avisos al llegar a cada bandera, al quedarse sin vidas, etc.
 - **Cartel de victoria** con el tiempo final.
-- **Marca de autoría** en pantalla.
 
 ## Controles
 
@@ -76,7 +75,7 @@ El juego combina **Ammo.js** (colisiones, cajas, rayos de suelo) y **tween.js** 
 - Ammo.js (`ammojs-typed`): <https://github.com/kripken/ammo.js> · <https://github.com/giniedp/ammojs-typed>
 - Bullet Physics (documentación de las clases que expone Ammo.js): <https://pybullet.org/Bullet/BulletFull/>
 - Scripts y ejemplos de la asignatura: texturas, iluminación, tween.js y Ammo.js.
-- Asistente de IA: usé **Gemini** como apoyo puntual. La [conversación](https://share.gemini.google/HYfi89XoTAlz) es una reconstrucción de las preguntas que se hizo puesto que se perdió la original.
+- Asistente de IA: usé **Gemini** como apoyo y la [conversación](https://share.gemini.google/HYfi89XoTAlz) es una reconstrucción de las preguntas que se hizo puesto que se perdió la original.
 
 ---
 _Proyecto académico para el curso 2026/2027._

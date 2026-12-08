@@ -2,8 +2,7 @@
 
 **Autoría:** [_Paula Lijun Nuez Hernández_](https://github.com/liezzz03)
 
-**Demo/Repositorio:** [CodeSandbox](https://codesandbox.io/p/sandbox/escena-inicio-vr-ig-forked-tw7pts)
-
+**Repositorio:** [CodeSandbox](https://codesandbox.io/p/sandbox/escena-inicio-vr-ig-forked-tw7pts)
 
 ## Descripción del trabajo realizado
 

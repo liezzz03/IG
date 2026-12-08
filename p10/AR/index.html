@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <title>Escena AR - Punto Medio</title>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, user-scalable=no"
+    />
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+      }
+    </style>
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r126/three.js"
+      crossorigin="anonymous"
+    ></script>
+  </head>
+
+  <body>
+    <script type="module">
+      import { ARButton } from "https://unpkg.com/three@0.126.0/examples/jsm/webxr/ARButton.js";
+      import { FBXLoader } from "https://unpkg.com/three@0.126.0/examples/jsm/loaders/FBXLoader.js";
+
+      let camera, scene, renderer;
+      let worldGroup, pradoMesh, heartObj;
+      let heartSpeed = 4;
+
+      initConfiguration();
+      initScene();
+      addInteraction();
+
+      function initConfiguration() {
+        const container = document.createElement("div");
+        document.body.appendChild(container);
+
+        scene = new THREE.Scene();
+
+        camera = new THREE.PerspectiveCamera(
+          70,
+          window.innerWidth / window.innerHeight,
+          0.01,
+          40
+        );
+        camera.position.set(0, 1.2, 1.8);
+        camera.rotation.set(-0.35, 0, 0);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.xr.enabled = true;
+
+        container.appendChild(renderer.domElement);
+        document.body.appendChild(ARButton.createButton(renderer));
+
+        window.addEventListener("resize", () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        renderer.setAnimationLoop(render);
+      }
+
+      function initScene() {
+        // Luz ambiental + luz direccional para dar volumen a las formas
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x2e4d1c, 1);
+        hemiLight.position.set(0.5, 2, 0.25);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xfff5e4, 0.8);
+        dirLight.position.set(1.5, 3, 2);
+        scene.add(dirLight);
+
+        // Todo agrupado a 1 metro frente a ti
+        worldGroup = new THREE.Group();
+        worldGroup.position.set(0, -0.4, -1);
+        scene.add(worldGroup);
+
+        addMeadow();
+        addAnatomyFBX();
+      }
+
+      function addMeadow() {
+        // Base redonda de césped + borde de tierra
+        const grassGeo = new THREE.CylinderGeometry(0.75, 0.75, 0.04, 28);
+        const grassMat = new THREE.MeshStandardMaterial({
+          color: 0x4caf50,
+          roughness: 0.85,
+          flatShading: true,
+        });
+        pradoMesh = new THREE.Mesh(grassGeo, grassMat);
+        pradoMesh.name = "prado";
+        worldGroup.add(pradoMesh);
+
+        const dirtGeo = new THREE.CylinderGeometry(0.74, 0.7, 0.06, 28);
+        const dirtMat = new THREE.MeshStandardMaterial({
+          color: 0x6d4c41,
+          roughness: 0.95,
+          flatShading: true,
+        });
+        const dirtMesh = new THREE.Mesh(dirtGeo, dirtMat);
+        dirtMesh.position.y = -0.05;
+        worldGroup.add(dirtMesh);
+
+        // 3 árboles estilizados en los bordes
+        addTree(-0.48, -0.25, 0.9);
+        addTree(0.5, -0.2, 1.1);
+        addTree(-0.38, 0.4, 0.8);
+
+        // Unas cuantas piedras
+        const rockGeo = new THREE.DodecahedronGeometry(0.045, 0);
+        const rockMat = new THREE.MeshStandardMaterial({
+          color: 0x90a4ae,
+          flatShading: true,
+        });
+        const rockPositions = [
+          [0.35, 0.35],
+          [0.45, 0.25],
+          [-0.25, -0.45],
+          [0.15, 0.5],
+        ];
+        rockPositions.forEach(([x, z]) => {
+          const rock = new THREE.Mesh(rockGeo, rockMat);
+          rock.position.set(x, 0.03, z);
+          rock.scale.set(1.2, 0.7, 1);
+          worldGroup.add(rock);
+        });
+
+        // Flores iniciales repartidas
+        for (let i = 0; i < 10; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const r = 0.2 + Math.random() * 0.45;
+          addFlower(Math.cos(angle) * r, Math.sin(angle) * r);
+        }
+      }
+
+      function addTree(x, z, scale = 1) {
+        const tree = new THREE.Group();
+
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.015, 0.022, 0.12, 6),
+          new THREE.MeshStandardMaterial({ color: 0x5d4037, flatShading: true })
+        );
+        trunk.position.y = 0.06;
+        tree.add(trunk);
+
+        const leavesMat = new THREE.MeshStandardMaterial({
+          color: 0x2e7d32,
+          flatShading: true,
+        });
+
+        for (let i = 0; i < 2; i++) {
+          const cone = new THREE.Mesh(
+            new THREE.ConeGeometry(0.08 - i * 0.02, 0.12, 7),
+            leavesMat
+          );
+          cone.position.y = 0.13 + i * 0.07;
+          tree.add(cone);
+        }
+
+        tree.position.set(x, 0.02, z);
+        tree.scale.setScalar(scale);
+        worldGroup.add(tree);
+      }
+
+      function addFlower(x, z) {
+        const colors = [0xff5252, 0xffeb3b, 0xe040fb, 0x40c4ff];
+        const color = colors[Math.floor(Math.random() * colors.length)];
+
+        const flower = new THREE.Group();
+        const stem = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.003, 0.003, 0.035, 5),
+          new THREE.MeshBasicMaterial({ color: 0x33691e })
+        );
+        stem.position.y = 0.017;
+
+        const top = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.014, 0),
+          new THREE.MeshStandardMaterial({ color, flatShading: true })
+        );
+        top.position.y = 0.038;
+
+        flower.add(stem, top);
+        flower.position.set(x, 0.02, z);
+        worldGroup.add(flower);
+      }
+
+      function addAnatomyFBX() {
+        const fbxLoader = new FBXLoader();
+
+        // Cuerpo semitransparente
+        fbxLoader.load("https://3sgv7g.csb.app/Body.fbx", (object) => {
+          object.scale.set(0.002, 0.002, 0.002);
+          object.position.set(0, 0.4, 0);
+
+          const bodyMat = new THREE.MeshStandardMaterial({
+            color: 0x80deea,
+            transparent: true,
+            opacity: 0.55,
+            roughness: 0.7,
+          });
+
+          object.traverse((child) => {
+            if (child.isMesh) {
+              child.material = bodyMat;
+              child.userData.type = "body";
+            }
+          });
+          worldGroup.add(object);
+        });
+
+        // Corazón dentro del cuerpo (sin el torso)
+        fbxLoader.load("https://3sgv7g.csb.app/HeartA.fbx", (object) => {
+          object.scale.set(0.0046, 0.0046, 0.0046);
+          object.position.set(0.04, 0.36, 0);
+          heartObj = object;
+
+          object.traverse((child) => {
+            if (child.isMesh) child.userData.type = "heart";
+          });
+          worldGroup.add(object);
+        });
+      }
+
+      function addInteraction() {
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+
+        // pointerdown sirve tanto para dedo en móvil como ratón en PC
+        window.addEventListener("pointerdown", (event) => {
+          pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
+          pointer.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+          raycaster.setFromCamera(pointer, camera);
+          const intersects = raycaster.intersectObjects(
+            worldGroup.children,
+            true
+          );
+
+          if (intersects.length > 0) {
+            const hit = intersects[0];
+
+            // 1. Tocar el prado planta una flor donde pulses
+            if (hit.object.name === "prado") {
+              const localPos = worldGroup.worldToLocal(hit.point.clone());
+              addFlower(localPos.x, localPos.z);
+              return;
+            }
+
+            // 2. Tocar el corazón acelera/frena el latido
+            if (hit.object.userData.type === "heart") {
+              heartSpeed = heartSpeed === 4 ? 11 : 4;
+              return;
+            }
+
+            // 3. Tocar el cuerpo alterna su transparencia
+            if (hit.object.userData.type === "body") {
+              hit.object.material.opacity =
+                hit.object.material.opacity < 0.4 ? 0.65 : 0.2;
+            }
+          }
+        });
+      }
+
+      function render() {
+        // Latido suave del corazón para que se vea claro sin el torso
+        if (heartObj) {
+          const beat = 1 + Math.sin(Date.now() * 0.001 * heartSpeed) * 0.08;
+          heartObj.scale.setScalar(0.0046 * beat);
+        }
+
+        renderer.render(scene, camera);
+      }
+    </script>
+  </body>
+</html>

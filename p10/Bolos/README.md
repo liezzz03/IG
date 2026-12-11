@@ -1,6 +1,6 @@
 # Bolos VR/AR
 
-**Autoría:** [_Paula Lijun Nuez Hernández_](https://github.com/liezzz03) y [_Houyame Liazidi Daoudi_](https://github.com/)
+**Autoría:** [_Paula Lijun Nuez Hernández_](https://github.com/liezzz03) y [_Houyame Liazidi Daoudi_](https://github.com/SaturnAco)
 
 **Repositorio:** [CodeSandbox](https://codesandbox.io/p/sandbox/pedantic-volhard-2vcvq7)
 

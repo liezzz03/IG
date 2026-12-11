@@ -1,1514 +1,625 @@
 <!DOCTYPE html>
 <html lang="es">
-  <head>
-    <title>Bolos</title>
-    <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, user-scalable=no"
-    />
-    <style>
-      html,
-      body {
-        margin: 0;
-        height: 100%;
-        overflow: hidden;
-        font-family: sans-serif;
-        background: radial-gradient(circle at 50% 30%, #2a2f4a, #0e1020 70%);
-      }
-      #menu {
-        position: fixed;
-        inset: 0;
-        z-index: 5;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 14px;
-        color: #fff;
-        text-align: center;
-        padding: 24px;
-      }
-      #menu h1 {
-        margin: 0;
-        font-size: 42px;
-      }
-      #menu p {
-        margin: 0;
-        opacity: 0.8;
-        max-width: 340px;
-      }
-      #menu button {
-        width: min(280px, 80vw);
-        padding: 16px 18px;
-        font-size: 19px;
-        font-weight: bold;
-        color: #fff;
-        border: 0;
-        border-radius: 10px;
-        cursor: pointer;
-      }
-      #mVR {
-        background: #1f3fa8;
-      }
-      #mAR {
-        background: #d62839;
-      }
-      #menu button:disabled {
-        background: #444;
-        color: #aaa;
-        cursor: default;
-      }
-      #ov {
-        position: fixed;
-        inset: 0;
-        pointer-events: none;
-        color: #fff;
-      }
-      #top {
-        position: fixed;
-        top: 8px;
-        left: 8px;
-        right: 8px;
-        background: rgba(0, 0, 0, 0.62);
-        padding: 8px 12px;
-        border-radius: 10px;
-        font-size: 14px;
-      }
-      #hint {
-        position: fixed;
-        bottom: 84px;
-        left: 0;
-        right: 0;
-        text-align: center;
-        font-weight: bold;
-        font-size: 18px;
-        text-shadow: 0 1px 4px #000;
-        padding: 0 16px;
-      }
-      #btns {
-        position: fixed;
-        bottom: 16px;
-        left: 0;
-        right: 0;
-        display: flex;
-        gap: 8px;
-        justify-content: center;
-      }
-      #btns button {
-        pointer-events: auto;
-        padding: 10px 14px;
-        border-radius: 10px;
-        border: 0;
-        font-size: 15px;
-      }
-      #mst {
-        max-width: 320px;
-        font-size: 13px;
-        opacity: 0.85;
-      }
-    </style>
-    <script src="https://unpkg.com/three@0.126.0/examples/js/libs/ammo.wasm.js"></script>
-  </head>
-  <body>
-    <div id="menu">
-      <h1>🎳 Bolos</h1>
-      <p>
-        <b>VR:</b> stick izquierdo = dirección; gatillo = agarrar la bola,
-        balancea el brazo y suelta (si sueltas antes, sale hacia atrás…).<br /><b
-          >AR:</b
-        >
-        toca para colocar la pista; ◀ ▶ orientan la bola y toca para lanzar.
-      </p>
-      <button id="mAR" disabled>Jugar en AR</button>
-      <button id="mVR" disabled>Jugar en VR</button>
-      <small id="mst">Cargando…</small>
-    </div>
-    <div id="ov">
-      <div id="ui" style="display: none">
-        <div id="top"></div>
-        <div id="hint"></div>
-        <div id="btns">
-          <button id="aL">◀</button><button id="bR">Recolocar pista</button
-          ><button id="bC">Reiniciar</button><button id="bX">Salir</button
-          ><button id="aR">▶</button>
-        </div>
-      </div>
-    </div>
-    <script type="module">
-      import * as THREE from "https://unpkg.com/three@0.126.0/build/three.module.js";
-      import { XRControllerModelFactory } from "https://unpkg.com/three@0.126.0/examples/jsm/webxr/XRControllerModelFactory.js";
+<head>
+<title>Bolos VR</title>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;font-family:sans-serif;background:radial-gradient(circle at 50% 30%,#2a2f4a,#0e1020 70%)}
+  #menu{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;text-align:center;padding:24px}
+  #menu h1{margin:0;font-size:42px}
+  #menu p{margin:0;opacity:.8;max-width:340px}
+  #menu button{width:min(280px,80vw);padding:16px 18px;font-size:19px;font-weight:bold;color:#fff;border:0;border-radius:10px;cursor:pointer}
+  #mVR{background:#1f3fa8}#mAR{background:#d62839}
+  #menu button:disabled{background:#444;color:#aaa;cursor:default}
+  #ov{position:fixed;inset:0;pointer-events:none;color:#fff}
+  #ov:fullscreen{background:transparent!important}
+  #ov::backdrop{background:transparent!important}
+  #top{position:fixed;top:8px;left:8px;right:8px;background:rgba(0,0,0,.62);padding:8px 12px;border-radius:10px;font-size:14px}
+  #hint{position:fixed;bottom:84px;left:0;right:0;text-align:center;font-weight:bold;font-size:18px;text-shadow:0 1px 4px #000;padding:0 16px}
+  #btns{position:fixed;bottom:16px;left:0;right:0;display:flex;gap:8px;justify-content:center}
+  #btns button{pointer-events:auto;padding:10px 14px;border-radius:10px;border:0;font-size:15px}
+  #mst{max-width:320px;font-size:13px;opacity:.85}
+</style>
+<script src="https://unpkg.com/three@0.126.0/examples/js/libs/ammo.wasm.js"></script>
+</head>
+<body>
+<div id="menu">
+  <h1>🎳 Bolos</h1>
+  <p><b>VR:</b> stick izquierdo = dirección; gatillo = agarrar la bola, balancea el brazo y suelta (si sueltas antes, sale hacia atrás…).<br><b>AR (móvil/tablet):</b> toca para colocar la pista; ◀ ▶ orientan la bola y toca para lanzar.<br><b>AR en gafas Meta:</b> como en VR pero sobre tu suelo real (Y: recolocar pista, X: reiniciar).</p>
+  <button id="mAR" disabled>Jugar en AR</button>
+  <button id="mVR" disabled>Jugar en VR</button>
+  <small id="mst">Cargando…</small>
+</div>
+<div id="ov"><pre id="err" style="display:none;position:fixed;top:70px;left:8px;right:8px;max-height:40vh;overflow:auto;background:rgba(90,0,0,.88);color:#fff;font-size:11px;white-space:pre-wrap;margin:0;z-index:9"></pre><div id="ui" style="display:none"><div id="top"></div><div id="hint"></div><div id="btns"><button id="aL">◀</button><button id="bR">Recolocar pista</button><button id="bC">Reiniciar</button><button id="bX">Salir</button><button id="aR">▶</button></div></div></div>
+<script type="module">
+import * as THREE from "https://unpkg.com/three@0.126.0/build/three.module.js";
+import { XRControllerModelFactory } from "https://unpkg.com/three@0.126.0/examples/jsm/webxr/XRControllerModelFactory.js";
 
-      const $ = (id) => document.getElementById(id);
-      const L = 3.8,
-        LW = 0.53,
-        GW = 0.12,
-        BR = 0.055,
-        PIN_H = 0.19,
-        PIN_R = 0.035;
-      const HEAD_Z = 3.0,
-        SP = 0.152,
-        LIFT = 0.2,
-        FLOOR_Y = -LIFT,
-        EV_Z = L + 1.4;
-      const clamp = THREE.MathUtils.clamp,
-        _o = new THREE.Vector3(),
-        _d = new THREE.Vector3(),
-        UP = new THREE.Vector3(0, 1, 0);
+const $ = (id) => document.getElementById(id);
+const L = 3.8, LW = 0.53, GW = 0.12, BR = 0.055, PIN_H = 0.19, PIN_R = 0.035;
+const HEAD_Z = 3.0, SP = 0.152, LIFT = 0.2, FLOOR_Y = -LIFT, EV_Z = L + 1.4;
+const clamp = THREE.MathUtils.clamp, _o = new THREE.Vector3(), _d = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
-      let celebT = 0,
-        mode = "vr",
-        hts = null,
-        htsReq = false,
-        target,
-        hallG,
-        dust,
-        disco,
-        lampL = [];
-      let A,
-        scene,
-        camera,
-        renderer,
-        clock,
-        lane,
-        phys,
-        tmpTr,
-        pinGeo,
-        pinRing,
-        ghost,
-        guide,
-        heldMesh;
-      let state = "ready",
-        ball = null,
-        pins = [],
-        rolls = [],
-        frames = [],
-        frame = 1,
-        ballNo = 1,
-        t10 = [];
-      let standingBefore = 10,
-        rollT = 0,
-        msg = "",
-        msgT = 0,
-        uiT = 0,
-        held = null,
-        flight = null,
-        ev = null;
-      let spectators = [],
-        nb = [],
-        evNpcs = [],
-        strikeBoard,
-        spareBoard,
-        hud,
-        hudCtx,
-        hudTex,
-        hudLast = "";
+let handheld = false, pendingPlace = false, celebT = 0, mode = "vr", hts = null, htsReq = false, target, hallG, dust, disco, lampL = [];
+let A, scene, camera, renderer, clock, lane, phys, tmpTr, pinGeo, pinRing, ghost, guide, heldMesh;
+let state = "ready", ball = null, pins = [], rolls = [], frames = [], frame = 1, ballNo = 1, t10 = [];
+let standingBefore = 10, rollT = 0, msg = "", msgT = 0, uiT = 0, held = null, flight = null, ev = null;
+let spectators = [], nb = [], evNpcs = [], strikeBoard, spareBoard, hud, hudCtx, hudTex, hudLast = "";
 
-      function canvasTex(w, h, fn, rep) {
-        const c = document.createElement("canvas");
-        c.width = w;
-        c.height = h;
-        fn(c.getContext("2d"), w, h);
-        const t = new THREE.CanvasTexture(c);
-        if (rep) {
-          t.wrapS = t.wrapT = THREE.RepeatWrapping;
-          t.repeat.set(rep, rep);
-        }
-        return t;
-      }
-      let _wood;
-      const woodTex = () =>
-        _wood ||
-        (_wood = canvasTex(256, 512, (g, w, h) => {
-          for (let i = 0; i < 20; i++) {
-            const v = 190 + ((i * 37) % 30);
-            g.fillStyle = `rgb(${v},${(v * 0.72) | 0},${(v * 0.42) | 0})`;
-            g.fillRect((i * w) / 20, 0, w / 20, h);
-            g.fillStyle = "rgba(60,30,10,.35)";
-            g.fillRect((i * w) / 20, 0, 2, h);
-          }
-        }));
+const _errShown = {};
+function showErr(e) {
+  const m = (e && (e.stack || e.message)) || String(e);
+  if (_errShown[m]) return; _errShown[m] = 1;
+  const p = $("err"); p.style.display = "block"; p.textContent += m + "\n";
+}
+addEventListener("error", (e) => showErr(e.error || e.message));
+addEventListener("unhandledrejection", (e) => showErr(e.reason));
 
-      function body(shape, mass, x, y, z) {
-        tmpTr.setIdentity();
-        tmpTr.setOrigin(new A.btVector3(x, y, z));
-        const ms = new A.btDefaultMotionState(tmpTr),
-          inr = new A.btVector3(0, 0, 0);
-        if (mass > 0) shape.calculateLocalInertia(mass, inr);
-        const b = new A.btRigidBody(
-          new A.btRigidBodyConstructionInfo(mass, ms, shape, inr)
-        );
-        b.setFriction(0.5);
-        b.setRestitution(0.2);
-        phys.addRigidBody(b);
-        return b;
-      }
-      const bx = (w, h, d, x, y, z) =>
-        body(
-          new A.btBoxShape(new A.btVector3(w / 2, h / 2, d / 2)),
-          0,
-          x,
-          y,
-          z
-        );
-      function sync(o) {
-        o.body.getMotionState().getWorldTransform(tmpTr);
-        const p = tmpTr.getOrigin(),
-          q = tmpTr.getRotation();
-        o.mesh.position.set(p.x(), p.y(), p.z());
-        o.mesh.quaternion.set(q.x(), q.y(), q.z(), q.w());
-      }
+function canvasTex(w, h, fn, rep) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h; fn(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c);
+  if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); }
+  return t;
+}
+let _wood;
+const woodTex = () => _wood || (_wood = canvasTex(256, 512, (g, w, h) => {
+  for (let i = 0; i < 20; i++) {
+    const v = 190 + ((i * 37) % 30);
+    g.fillStyle = `rgb(${v},${(v * 0.72) | 0},${(v * 0.42) | 0})`; g.fillRect((i * w) / 20, 0, w / 20, h);
+    g.fillStyle = "rgba(60,30,10,.35)"; g.fillRect((i * w) / 20, 0, 2, h);
+  }
+}));
 
-      // inicio
-      async function startSession(m) {
-        mode = m;
-        const opts =
-          m === "ar"
-            ? {
-                requiredFeatures: ["hit-test"],
-                optionalFeatures: ["dom-overlay"],
-                domOverlay: { root: $("ov") },
-              }
-            : { optionalFeatures: ["local-floor"] };
-        try {
-          await renderer.xr.setSession(
-            await navigator.xr.requestSession(
-              m === "ar" ? "immersive-ar" : "immersive-vr",
-              opts
-            )
-          );
-        } catch (e) {
-          $("mst").textContent = "No se pudo iniciar: " + e.message;
-        }
-      }
-      async function checkXR() {
-        const sup = async (t) => {
-          try {
-            return !!(
-              navigator.xr && (await navigator.xr.isSessionSupported(t))
-            );
-          } catch (e) {
-            return false;
-          }
-        };
-        const [ar, vr] = await Promise.all([
-          sup("immersive-ar"),
-          sup("immersive-vr"),
-        ]);
-        $("mAR").disabled = !ar;
-        $("mVR").disabled = !vr;
-        $("mst").textContent =
-          ar || vr ? "" : "Este dispositivo/navegador no admite WebXR.";
-        $("mAR").onclick = () => startSession("ar");
-        $("mVR").onclick = () => startSession("vr");
-      }
+// física 
+function body(shape, mass, x, y, z) {
+  tmpTr.setIdentity(); tmpTr.setOrigin(new A.btVector3(x, y, z));
+  const ms = new A.btDefaultMotionState(tmpTr), inr = new A.btVector3(0, 0, 0);
+  if (mass > 0) shape.calculateLocalInertia(mass, inr);
+  const b = new A.btRigidBody(new A.btRigidBodyConstructionInfo(mass, ms, shape, inr));
+  b.setFriction(0.5); b.setRestitution(0.2); phys.addRigidBody(b);
+  return b;
+}
+const bx = (w, h, d, x, y, z) => body(new A.btBoxShape(new A.btVector3(w / 2, h / 2, d / 2)), 0, x, y, z);
+function sync(o) {
+  o.body.getMotionState().getWorldTransform(tmpTr);
+  const p = tmpTr.getOrigin(), q = tmpTr.getRotation();
+  o.mesh.position.set(p.x(), p.y(), p.z()); o.mesh.quaternion.set(q.x(), q.y(), q.z(), q.w());
+}
 
-      function init() {
-        clock = new THREE.Clock();
-        scene = new THREE.Scene();
-        camera = new THREE.PerspectiveCamera(
-          70,
-          innerWidth / innerHeight,
-          0.01,
-          60
-        );
-        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        renderer.setPixelRatio(devicePixelRatio);
-        renderer.setSize(innerWidth, innerHeight);
-        renderer.shadowMap.enabled = true;
-        renderer.xr.enabled = true;
-        document.body.appendChild(renderer.domElement);
-        renderer.xr.addEventListener("sessionstart", () => {
-          const vr = mode === "vr";
-          $("menu").style.display = "none";
-          $("ui").style.display = vr ? "none" : "block";
-          hallG.visible = vr;
-          scene.background = vr ? new THREE.Color(0x120d24) : null;
-          scene.fog = vr ? new THREE.FogExp2(0x120d24, 0.03) : null;
-          lane.visible = vr;
-          target.visible = false;
-          hts = null;
-          htsReq = false;
-          if (vr) {
-            lane.position.set(0, LIFT, -0.8);
-            lane.rotation.y = Math.PI;
-          }
-          restart();
-        });
-        renderer.xr.addEventListener("sessionend", () => {
-          $("menu").style.display = "flex";
-          $("ui").style.display = "none";
-          hallG.visible = false;
-          scene.background = null;
-          scene.fog = null;
-          lane.visible = false;
-          target.visible = false;
-        });
-        renderer.setAnimationLoop(render);
-        addEventListener("resize", () => {
-          camera.aspect = innerWidth / innerHeight;
-          camera.updateProjectionMatrix();
-          renderer.setSize(innerWidth, innerHeight);
-        });
+// inicio 
+async function startSession(m) {
+  mode = m;
+  const opts = m === "ar"
+    ? { requiredFeatures: ["hit-test"], optionalFeatures: ["dom-overlay", "local-floor"], domOverlay: { root: $("ov") } }
+    : { optionalFeatures: ["local-floor"] };
+  let sess = null;
+  try {
+    sess = await navigator.xr.requestSession(m === "ar" ? "immersive-ar" : "immersive-vr", opts);
+    handheld = m === "ar" && !!sess.domOverlayState; // móvil/tablet: hay DOM overlay; gafas Meta: no
+    renderer.xr.setReferenceSpaceType(handheld ? "local" : "local-floor");
+    await renderer.xr.setSession(sess);
+  } catch (e) {
+    try { if (sess) sess.end(); } catch (_) {}
+    $("menu").style.display = "flex"; $("mst").textContent = "No se pudo iniciar: " + e.message; showErr(e);
+  }
+}
+async function checkXR() {
+  const sup = async (t) => { try { return !!(navigator.xr && (await navigator.xr.isSessionSupported(t))); } catch (e) { return false; } };
+  const [ar, vr] = await Promise.all([sup("immersive-ar"), sup("immersive-vr")]);
+  $("mAR").disabled = !ar; $("mVR").disabled = !vr;
+  $("mst").textContent = ar || vr ? "" : "Este dispositivo/navegador no admite WebXR.";
+  $("mAR").onclick = () => startSession("ar"); $("mVR").onclick = () => startSession("vr");
+}
 
-        scene.add(new THREE.HemisphereLight(0xffffff, 0x666688, 1.0));
-        buildHall();
-        target = new THREE.Mesh(
-          new THREE.RingGeometry(0.12, 0.16, 32).rotateX(-Math.PI / 2),
-          new THREE.MeshBasicMaterial()
-        );
-        target.matrixAutoUpdate = false;
-        target.visible = false;
-        scene.add(target);
+function init() {
+  clock = new THREE.Clock();
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.01, 60);
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true; renderer.xr.enabled = true;
+  document.body.appendChild(renderer.domElement);
+  renderer.xr.addEventListener("sessionstart", () => {
+    const vr = mode === "vr";
+    $("menu").style.display = "none"; $("ui").style.display = handheld ? "block" : "none";
+    hallG.visible = vr; scene.background = vr ? new THREE.Color(0x120d24) : null; scene.fog = vr ? new THREE.FogExp2(0x120d24, 0.03) : null;
+    if (!vr) document.documentElement.style.background = document.body.style.background = "transparent";
+    target.visible = false; hts = null; htsReq = false;
+    lane.visible = !handheld;
+    if (vr) { lane.position.set(0, LIFT, -0.8); lane.rotation.y = Math.PI; } else if (!handheld) pendingPlace = true;
+    restart();
+  });
+  renderer.xr.addEventListener("sessionend", () => {
+    $("menu").style.display = "flex"; $("ui").style.display = "none"; hallG.visible = false;
+    scene.background = null; scene.fog = null; lane.visible = false; target.visible = false; handheld = false;
+    document.documentElement.style.background = document.body.style.background = "";
+  });
+  renderer.setAnimationLoop(render);
+  addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
-        const conf = new A.btDefaultCollisionConfiguration();
-        phys = new A.btDiscreteDynamicsWorld(
-          new A.btCollisionDispatcher(conf),
-          new A.btDbvtBroadphase(),
-          new A.btSequentialImpulseConstraintSolver(),
-          conf
-        );
-        phys.setGravity(new A.btVector3(0, -9.8, 0));
-        tmpTr = new A.btTransform();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x666688, 1.0));
+  buildHall();
+  target = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.16, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial());
+  target.matrixAutoUpdate = false; target.visible = false; scene.add(target);
 
-        buildLane();
-        buildNeighbors();
-        buildNpcs();
-        buildHUD();
-        makePins();
+  const conf = new A.btDefaultCollisionConfiguration();
+  phys = new A.btDiscreteDynamicsWorld(new A.btCollisionDispatcher(conf), new A.btDbvtBroadphase(), new A.btSequentialImpulseConstraintSolver(), conf);
+  phys.setGravity(new A.btVector3(0, -9.8, 0));
+  tmpTr = new A.btTransform();
 
-        heldMesh = ballMesh();
-        heldMesh.visible = false;
-        scene.add(heldMesh);
-        const factory = new XRControllerModelFactory();
-        for (let i = 0; i < 2; i++) {
-          const grip = renderer.xr.getControllerGrip(i);
-          grip.add(factory.createControllerModel(grip));
-          scene.add(grip);
-          const c = renderer.xr.getController(i);
-          c.addEventListener("selectstart", () => grab(c));
-          c.addEventListener(
-            "selectend",
-            () => held && held.c === c && release()
-          );
-          scene.add(c);
-        }
-        $("bR").onclick = () => {
-          if (ball) killBall();
-          lane.visible = false;
-          state = "place";
-        };
-        $("bC").onclick = restart;
-        [
-          ["aL", -1],
-          ["aR", 1],
-        ].forEach(([id, v]) => {
-          const b = $(id);
-          b.addEventListener("pointerdown", () => (aimBtn = v));
-          ["pointerup", "pointerleave", "pointercancel"].forEach((e) =>
-            b.addEventListener(e, () => (aimBtn = 0))
-          );
-          b.addEventListener("beforexrselect", (e) => e.preventDefault());
-        });
-        $("bX").onclick = () => {
-          const s = renderer.xr.getSession();
-          if (s) s.end();
-        };
-        ["bR", "bC", "bX"].forEach((id) =>
-          $(id).addEventListener("beforexrselect", (e) => e.preventDefault())
-        );
-        checkXR();
-      }
+  buildLane(); buildNeighbors(); buildNpcs(); buildHUD(); makePins();
 
-      // sala de bolera (solo VR)
-      function buildHall() {
-        hallG = new THREE.Group();
-        hallG.visible = false;
-        scene.add(hallG);
-        const add = (geo, mat, x, y, z, rx = 0, ry = 0) => {
-          const m = new THREE.Mesh(geo, mat);
-          m.position.set(x, y, z);
-          m.rotation.set(rx, ry, 0);
-          hallG.add(m);
-          return m;
-        };
-        const glow = (c) => new THREE.MeshBasicMaterial({ color: c }),
-          dark = (c) =>
-            new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
-        const carpet = canvasTex(
-          256,
-          256,
-          (g, w, h) => {
-            g.fillStyle = "#1c1236";
-            g.fillRect(0, 0, w, h);
-            const cs = ["#ff2d95", "#22d3ee", "#ffd24a", "#7c5cff"];
-            g.lineWidth = 3;
-            for (let i = 0; i < 26; i++) {
-              g.strokeStyle = cs[i % 4];
-              g.beginPath();
-              const x = (i * 97) % w,
-                y = (i * 61) % h;
-              if (i % 3 === 0) g.arc(x, y, 10 + (i % 5) * 3, 0, 6.28);
-              else if (i % 3 === 1) {
-                g.moveTo(x, y);
-                g.lineTo(x + 26, y + 10);
-                g.lineTo(x + 8, y + 30);
-                g.closePath();
-              } else {
-                g.moveTo(x, y);
-                g.bezierCurveTo(x + 15, y - 20, x + 30, y + 20, x + 45, y);
-              }
-              g.stroke();
-            }
-          },
-          7
-        );
-        add(
-          new THREE.CircleGeometry(18, 48),
-          new THREE.MeshStandardMaterial({ map: carpet, roughness: 0.85 }),
-          0,
-          0,
-          0,
-          -Math.PI / 2
-        );
-        add(
-          new THREE.PlaneGeometry(36, 36),
-          dark(0x0b0818),
-          0,
-          4.4,
-          0,
-          Math.PI / 2
-        );
-        add(new THREE.PlaneGeometry(30, 4.4), dark(0x1a1230), 0, 2.2, -8.5);
-        add(
-          new THREE.PlaneGeometry(30, 4.4),
-          dark(0x15102a),
-          -9,
-          2.2,
-          0,
-          0,
-          Math.PI / 2
-        );
-        add(
-          new THREE.PlaneGeometry(30, 4.4),
-          dark(0x15102a),
-          9,
-          2.2,
-          0,
-          0,
-          -Math.PI / 2
-        );
-        // cartel de neón
-        const sign = canvasTex(1024, 256, (g, w, h) => {
-          g.textAlign = "center";
-          g.textBaseline = "middle";
-          g.font = "bold 190px sans-serif";
-          g.shadowColor = "#ff2d95";
-          g.shadowBlur = 40;
-          g.strokeStyle = "#ffb3dc";
-          g.lineWidth = 9;
-          g.strokeText("BOLOS", w / 2, h / 2);
-          g.strokeText("BOLOS", w / 2, h / 2);
-        });
-        add(
-          new THREE.PlaneGeometry(6, 1.5),
-          new THREE.MeshBasicMaterial({ map: sign, transparent: true }),
-          0,
-          3.3,
-          -8.4
-        );
-        add(
-          new THREE.BoxGeometry(28, 0.07, 0.07),
-          glow(0x22d3ee),
-          0,
-          0.5,
-          -8.4
-        );
-        add(
-          new THREE.BoxGeometry(28, 0.07, 0.07),
-          glow(0xff2d95),
-          0,
-          4.2,
-          -8.4
-        );
-        for (const x of [-8.9, 8.9]) {
-          add(
-            new THREE.BoxGeometry(0.07, 0.07, 30),
-            glow(x < 0 ? 0xff2d95 : 0x22d3ee),
-            x,
-            3.4,
-            0
-          );
-          add(
-            new THREE.BoxGeometry(0.07, 0.07, 30),
-            glow(x < 0 ? 0x22d3ee : 0xff2d95),
-            x,
-            0.5,
-            0
-          );
-        }
-        // lámparas sobre cada pista
-        for (const x of [-2.4, -1.5, 0, 1.5, 2.4])
-          add(
-            new THREE.BoxGeometry(0.16, 0.05, 4.6),
-            glow(0xfff0d0),
-            x,
-            3.6,
-            -3.1
-          );
-        // bancos y mesitas con lámpara
-        const vinyl = dark(0xb02a3a);
-        for (const x of [-1.6, 1.6]) {
-          add(new THREE.BoxGeometry(1.6, 0.35, 0.5), vinyl, x, 0.18, 3.4);
-          add(new THREE.BoxGeometry(1.6, 0.5, 0.1), vinyl, x, 0.6, 3.65);
-        }
-        for (const x of [-3.4, 3.4]) {
-          add(
-            new THREE.CylinderGeometry(0.4, 0.4, 0.05, 20),
-            dark(0xdddddd),
-            x,
-            0.75,
-            2.2
-          );
-          add(
-            new THREE.CylinderGeometry(0.05, 0.05, 0.75, 8),
-            dark(0x888888),
-            x,
-            0.375,
-            2.2
-          );
-          add(
-            new THREE.SphereGeometry(0.07, 10, 8),
-            glow(0xffd24a),
-            x,
-            0.85,
-            2.2
-          );
-        }
-        disco = add(
-          new THREE.IcosahedronGeometry(0.4, 1),
-          new THREE.MeshStandardMaterial({
-            color: 0xcccccc,
-            flatShading: true,
-            metalness: 0.9,
-            roughness: 0.15,
-            emissive: 0x222244,
-          }),
-          0,
-          3.9,
-          -1.5
-        );
-        // luces de color y polvo flotando
-        const l1 = new THREE.PointLight(0xff2d95, 1.2, 9),
-          l2 = new THREE.PointLight(0x22d3ee, 1.2, 9),
-          l3 = new THREE.PointLight(0xffe2b0, 0.9, 8);
-        l1.position.set(-1.5, 2.5, -4.2);
-        l2.position.set(1.5, 2.5, -4.2);
-        l3.position.set(0, 3.4, -2.5);
-        hallG.add(l1, l2, l3);
-        lampL = [l1, l2];
-        const n = 250,
-          pos = new Float32Array(n * 3);
-        for (let i = 0; i < n; i++) {
-          pos[i * 3] = (Math.random() - 0.5) * 12;
-          pos[i * 3 + 1] = 0.4 + Math.random() * 3.6;
-          pos[i * 3 + 2] = -8 + Math.random() * 11;
-        }
-        const dg = new THREE.BufferGeometry();
-        dg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-        dust = new THREE.Points(
-          dg,
-          new THREE.PointsMaterial({
-            color: 0xffe9b0,
-            size: 0.02,
-            transparent: true,
-            opacity: 0.6,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-          })
-        );
-        hallG.add(dust);
-      }
-      function updateHall(t) {
-        if (!hallG.visible) return;
-        disco.rotation.y = t * 0.5;
-        dust.rotation.y = t * 0.02;
-        lampL[0].intensity = 1.1 + 0.5 * Math.sin(t * 2);
-        lampL[1].intensity = 1.1 + 0.5 * Math.sin(t * 2 + 3);
-      }
+  heldMesh = ballMesh(); heldMesh.visible = false; scene.add(heldMesh);
+  const factory = new XRControllerModelFactory();
+  for (let i = 0; i < 2; i++) {
+    const grip = renderer.xr.getControllerGrip(i); grip.add(factory.createControllerModel(grip)); scene.add(grip);
+    const c = renderer.xr.getController(i);
+    c.addEventListener("selectstart", () => grab(c));
+    c.addEventListener("selectend", () => held && held.c === c && release());
+    scene.add(c);
+  }
+  $("bR").onclick = () => { if (ball) killBall(); lane.visible = false; state = "place"; };
+  $("bC").onclick = restart;
+  [["aL", -1], ["aR", 1]].forEach(([id, v]) => {
+    const b = $(id);
+    b.addEventListener("pointerdown", () => (aimBtn = v));
+    ["pointerup", "pointerleave", "pointercancel"].forEach((e) => b.addEventListener(e, () => (aimBtn = 0)));
+    b.addEventListener("beforexrselect", (e) => e.preventDefault());
+  });
+  $("bX").onclick = () => { const s = renderer.xr.getSession(); if (s) s.end(); };
+  ["bR", "bC", "bX"].forEach((id) => $(id).addEventListener("beforexrselect", (e) => e.preventDefault()));
+  checkXR();
+}
 
-      function buildLane() {
-        lane = new THREE.Group();
-        lane.position.set(0, LIFT, -0.8);
-        lane.rotation.y = Math.PI;
-        scene.add(lane);
-        const m = (c, o) =>
-          new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o });
-        const add = (w, h, d, x, y, z, mat, recv) => {
-          const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-          mesh.position.set(x, y, z);
-          mesh.receiveShadow = !!recv;
-          lane.add(mesh);
-        };
-        add(
-          LW,
-          0.2,
-          L,
-          0,
-          -0.1,
-          L / 2,
-          m(0xffffff, { map: woodTex(), roughness: 0.25, metalness: 0.1 }),
-          true
-        );
-        add(LW, 0.002, 0.02, 0, 0.001, 0, m(0xffffff));
-        const gut = m(0x2b2b30),
-          wall = m(0x888a90, { transparent: true, opacity: 0.55 });
-        for (const s of [-1, 1]) {
-          add(GW, 0.2, L, s * (LW / 2 + GW / 2), -0.13, L / 2, gut);
-          add(0.02, 0.3, L, s * (LW / 2 + GW + 0.01), 0.15, L / 2, wall);
-          bx(GW, 0.2, L, s * (LW / 2 + GW / 2), -0.13, L / 2);
-          bx(0.02, 0.3, L, s * (LW / 2 + GW + 0.01), 0.15, L / 2);
-        }
-        add(0.9, 0.6, 0.05, 0, 0.3, L + 0.02, wall);
-        bx(LW, 0.2, L, 0, -0.1, L / 2);
-        bx(0.9, 0.6, 0.05, 0, 0.3, L + 0.02);
-        const sun = new THREE.DirectionalLight(0xffffff, 0.8);
-        sun.position.set(0.8, 2.5, 0.5);
-        sun.target.position.set(0, 0, 2);
-        sun.castShadow = true;
-        sun.shadow.mapSize.set(1024, 1024);
-        Object.assign(sun.shadow.camera, {
-          left: -3,
-          right: 3,
-          top: 3,
-          bottom: -3,
-          near: 0.5,
-          far: 8,
-        });
-        lane.add(sun, sun.target);
+// sala de bolera (solo VR) 
+function buildHall() {
+  hallG = new THREE.Group(); hallG.visible = false; scene.add(hallG);
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); hallG.add(m); return m; };
+  const glow = (c) => new THREE.MeshBasicMaterial({ color: c }), dark = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
+  const carpet = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = "#1c1236"; g.fillRect(0, 0, w, h);
+    const cs = ["#ff2d95", "#22d3ee", "#ffd24a", "#7c5cff"]; g.lineWidth = 3;
+    for (let i = 0; i < 26; i++) {
+      g.strokeStyle = cs[i % 4]; g.beginPath();
+      const x = (i * 97) % w, y = (i * 61) % h;
+      if (i % 3 === 0) g.arc(x, y, 10 + (i % 5) * 3, 0, 6.28);
+      else if (i % 3 === 1) { g.moveTo(x, y); g.lineTo(x + 26, y + 10); g.lineTo(x + 8, y + 30); g.closePath(); }
+      else { g.moveTo(x, y); g.bezierCurveTo(x + 15, y - 20, x + 30, y + 20, x + 45, y); }
+      g.stroke();
+    }
+  }, 7);
+  add(new THREE.CircleGeometry(18, 48), new THREE.MeshStandardMaterial({ map: carpet, roughness: 0.85 }), 0, 0, 0, -Math.PI / 2);
+  add(new THREE.PlaneGeometry(36, 36), dark(0x0b0818), 0, 4.4, 0, Math.PI / 2);
+  add(new THREE.PlaneGeometry(30, 4.4), dark(0x1a1230), 0, 2.2, -8.5);
+  add(new THREE.PlaneGeometry(30, 4.4), dark(0x15102a), -9, 2.2, 0, 0, Math.PI / 2);
+  add(new THREE.PlaneGeometry(30, 4.4), dark(0x15102a), 9, 2.2, 0, 0, -Math.PI / 2);
+  // cartel de neón
+  const sign = canvasTex(1024, 256, (g, w, h) => {
+    g.textAlign = "center"; g.textBaseline = "middle"; g.font = "bold 190px sans-serif";
+    g.shadowColor = "#ff2d95"; g.shadowBlur = 40; g.strokeStyle = "#ffb3dc"; g.lineWidth = 9; g.strokeText("BOLOS", w / 2, h / 2); g.strokeText("BOLOS", w / 2, h / 2);
+  });
+  add(new THREE.PlaneGeometry(6, 1.5), new THREE.MeshBasicMaterial({ map: sign, transparent: true }), 0, 3.3, -8.4);
+  add(new THREE.BoxGeometry(28, 0.07, 0.07), glow(0x22d3ee), 0, 0.5, -8.4); add(new THREE.BoxGeometry(28, 0.07, 0.07), glow(0xff2d95), 0, 4.2, -8.4);
+  for (const x of [-8.9, 8.9]) { add(new THREE.BoxGeometry(0.07, 0.07, 30), glow(x < 0 ? 0xff2d95 : 0x22d3ee), x, 3.4, 0); add(new THREE.BoxGeometry(0.07, 0.07, 30), glow(x < 0 ? 0x22d3ee : 0xff2d95), x, 0.5, 0); }
+  // lámparas sobre cada pista
+  for (const x of [-2.4, -1.5, 0, 1.5, 2.4]) add(new THREE.BoxGeometry(0.16, 0.05, 4.6), glow(0xfff0d0), x, 3.6, -3.1);
+  // bancos y mesitas con lámpara
+  const vinyl = dark(0xb02a3a);
+  for (const x of [-1.6, 1.6]) { add(new THREE.BoxGeometry(1.6, 0.35, 0.5), vinyl, x, 0.18, 3.4); add(new THREE.BoxGeometry(1.6, 0.5, 0.1), vinyl, x, 0.6, 3.65); }
+  for (const x of [-3.4, 3.4]) {
+    add(new THREE.CylinderGeometry(0.4, 0.4, 0.05, 20), dark(0xdddddd), x, 0.75, 2.2); add(new THREE.CylinderGeometry(0.05, 0.05, 0.75, 8), dark(0x888888), x, 0.375, 2.2);
+    add(new THREE.SphereGeometry(0.07, 10, 8), glow(0xffd24a), x, 0.85, 2.2);
+  }
+  disco = add(new THREE.IcosahedronGeometry(0.4, 1), new THREE.MeshStandardMaterial({ color: 0xcccccc, flatShading: true, metalness: 0.9, roughness: 0.15, emissive: 0x222244 }), 0, 3.9, -1.5);
+  // luces de color y polvo flotando
+  const l1 = new THREE.PointLight(0xff2d95, 1.2, 9), l2 = new THREE.PointLight(0x22d3ee, 1.2, 9), l3 = new THREE.PointLight(0xffe2b0, 0.9, 8);
+  l1.position.set(-1.5, 2.5, -4.2); l2.position.set(1.5, 2.5, -4.2); l3.position.set(0, 3.4, -2.5);
+  hallG.add(l1, l2, l3); lampL = [l1, l2];
+  const n = 250, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 12; pos[i * 3 + 1] = 0.4 + Math.random() * 3.6; pos[i * 3 + 2] = -8 + Math.random() * 11; }
+  const dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xffe9b0, size: 0.02, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
+  hallG.add(dust);
+}
+function updateHall(t) {
+  if (!hallG.visible) return;
+  disco.rotation.y = t * 0.5; dust.rotation.y = t * 0.02;
+  lampL[0].intensity = 1.1 + 0.5 * Math.sin(t * 2); lampL[1].intensity = 1.1 + 0.5 * Math.sin(t * 2 + 3);
+}
 
-        const pts = [
-          [0, -0.095],
-          [0.025, -0.095],
-          [0.03, -0.07],
-          [0.035, -0.03],
-          [0.02, 0.02],
-          [0.015, 0.05],
-          [0.022, 0.075],
-          [0.016, 0.095],
-          [0, 0.095],
-        ].map(([r, y]) => new THREE.Vector2(r, y));
-        pinGeo = new THREE.LatheGeometry(pts, 14);
-        pinRing = new THREE.TorusGeometry(0.019, 0.004, 6, 14).rotateX(
-          Math.PI / 2
-        );
-        guide = new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints([
-            new THREE.Vector3(),
-            new THREE.Vector3(0, 0, 1),
-          ]),
-          new THREE.LineBasicMaterial({ color: 0xff4422 })
-        );
-        ghost = ballMesh();
-        ghost.material.transparent = true;
-        ghost.material.opacity = 0.5;
-        ghost.visible = guide.visible = false;
-        lane.add(guide, ghost);
-      }
+// pista, vecinas y NPCs 
+function buildLane() {
+  lane = new THREE.Group(); lane.position.set(0, LIFT, -0.8); lane.rotation.y = Math.PI; scene.add(lane);
+  const m = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o });
+  const add = (w, h, d, x, y, z, mat, recv) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); mesh.position.set(x, y, z); mesh.receiveShadow = !!recv; lane.add(mesh); };
+  add(LW, 0.2, L, 0, -0.1, L / 2, m(0xffffff, { map: woodTex(), roughness: 0.25, metalness: 0.1 }), true);
+  add(LW, 0.002, 0.02, 0, 0.001, 0, m(0xffffff));
+  const gut = m(0x2b2b30), wall = m(0x888a90, { transparent: true, opacity: 0.55 });
+  for (const s of [-1, 1]) {
+    add(GW, 0.2, L, s * (LW / 2 + GW / 2), -0.13, L / 2, gut);
+    add(0.02, 0.3, L, s * (LW / 2 + GW + 0.01), 0.15, L / 2, wall);
+    bx(GW, 0.2, L, s * (LW / 2 + GW / 2), -0.13, L / 2); bx(0.02, 0.3, L, s * (LW / 2 + GW + 0.01), 0.15, L / 2);
+  }
+  add(0.9, 0.6, 0.05, 0, 0.3, L + 0.02, wall);
+  bx(LW, 0.2, L, 0, -0.1, L / 2); bx(0.9, 0.6, 0.05, 0, 0.3, L + 0.02);
+  const sun = new THREE.DirectionalLight(0xffffff, 0.8);
+  sun.position.set(0.8, 2.5, 0.5); sun.target.position.set(0, 0, 2); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 8 });
+  lane.add(sun, sun.target);
 
-      function ballMesh(color = 0x1f3fa8) {
-        const mesh = new THREE.Mesh(
-          new THREE.SphereGeometry(BR, 24, 16),
-          new THREE.MeshStandardMaterial({
-            color,
-            roughness: 0.25,
-            metalness: 0.3,
-          })
-        );
-        const hole = new THREE.MeshBasicMaterial({ color: 0x000000 });
-        for (const p of [
-          [-0.015, 0.03, 0.04],
-          [0.015, 0.03, 0.04],
-          [0, 0.012, 0.05],
-        ]) {
-          const h = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), hole);
-          h.position
-            .set(...p)
-            .normalize()
-            .multiplyScalar(BR);
-          mesh.add(h);
-        }
-        mesh.castShadow = true;
-        return mesh;
-      }
+  const pts = [[0, -0.095], [0.025, -0.095], [0.03, -0.07], [0.035, -0.03], [0.02, 0.02], [0.015, 0.05], [0.022, 0.075], [0.016, 0.095], [0, 0.095]].map(([r, y]) => new THREE.Vector2(r, y));
+  pinGeo = new THREE.LatheGeometry(pts, 14);
+  pinRing = new THREE.TorusGeometry(0.019, 0.004, 6, 14).rotateX(Math.PI / 2);
+  guide = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, 1)]), new THREE.LineBasicMaterial({ color: 0xff4422 }));
+  ghost = ballMesh(); ghost.material.transparent = true; ghost.material.opacity = 0.5;
+  ghost.visible = guide.visible = false; lane.add(guide, ghost);
+}
 
-      const G = {
-        leg: new THREE.CylinderGeometry(0.014, 0.014, 0.16, 8),
-        torso: new THREE.CylinderGeometry(0.04, 0.035, 0.15, 10),
-        head: new THREE.SphereGeometry(0.04, 14, 10),
-        arm: new THREE.CylinderGeometry(0.01, 0.01, 0.12, 6),
-        eye: new THREE.SphereGeometry(0.006, 6, 4),
-      };
-      const SKIN = new THREE.MeshStandardMaterial({
-          color: 0xf1c27d,
-          roughness: 0.7,
-        }),
-        PANTS = new THREE.MeshStandardMaterial({
-          color: 0x2e3347,
-          roughness: 0.8,
-        }),
-        EYE = new THREE.MeshBasicMaterial({ color: 0 });
-      function npcMake(color, x, y, z, ry) {
-        const g = new THREE.Group(),
-          cloth = new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
-        const part = (geo, mat, px, py, pz, p = g) => {
-          const m = new THREE.Mesh(geo, mat);
-          m.position.set(px, py, pz);
-          p.add(m);
-          return m;
-        };
-        part(G.leg, PANTS, -0.02, 0.08, 0);
-        part(G.leg, PANTS, 0.02, 0.08, 0);
-        part(G.torso, cloth, 0, 0.235, 0);
-        const head = part(G.head, SKIN, 0, 0.35, 0);
-        part(G.eye, EYE, -0.014, 0.01, 0.036, head);
-        part(G.eye, EYE, 0.014, 0.01, 0.036, head);
-        const arms = [-1, 1].map((s) => {
-          const p = new THREE.Group();
-          p.position.set(s * 0.05, 0.3, 0);
-          part(G.arm, cloth, 0, -0.06, 0, p);
-          g.add(p);
-          return p;
-        });
-        g.scale.setScalar(1.2);
-        g.position.set(x, y, z);
-        g.rotation.y = ry;
-        lane.add(g);
-        return {
-          g,
-          armL: arms[0],
-          armR: arms[1],
-          vel: new THREE.Vector3(),
-          mode: "idle",
-          t: 0,
-          ph: Math.random() * 6,
-          home: new THREE.Vector3(x, y, z),
-          ry,
-        };
-      }
+function ballMesh(color = 0x1f3fa8) {
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(BR, 24, 16), new THREE.MeshStandardMaterial({ color, roughness: 0.25, metalness: 0.3 }));
+  const hole = new THREE.MeshBasicMaterial({ color: 0x000000 });
+  for (const p of [[-0.015, 0.03, 0.04], [0.015, 0.03, 0.04], [0, 0.012, 0.05]]) {
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), hole);
+    h.position.set(...p).normalize().multiplyScalar(BR); mesh.add(h);
+  }
+  mesh.castShadow = true;
+  return mesh;
+}
 
-      function buildNpcs() {
-        const cols = [
-          0xe63946, 0x2a9d8f, 0xf4a261, 0x457b9d, 0xe9c46a, 0x9b5de5,
-        ];
-        [
-          [-1.2, -1.7],
-          [-0.4, -2.3],
-          [0.5, -1.9],
-          [1.3, -2.5],
-          [-0.9, -3.0],
-          [0.9, -3.1],
-        ].forEach(([x, z], i) =>
-          spectators.push(npcMake(cols[i], x, FLOOR_Y, z, 0))
-        );
-        [-3.3, -2, -0.7, 0.6, 1.9, 3.2].forEach((x, i) => {
-          const n = npcMake(cols[i], x, FLOOR_Y, EV_Z, Math.PI);
-          n.ev = true;
-          n.x0 = x;
-          evNpcs.push(n);
-        });
-        strikeBoard = makeBoard("¡STRIKE!", "#d62839");
-        spareBoard = makeBoard("¡SEMIPLENO!", "#1f7ae0");
-      }
+const G = { leg: new THREE.CylinderGeometry(0.014, 0.014, 0.16, 8), torso: new THREE.CylinderGeometry(0.04, 0.035, 0.15, 10), head: new THREE.SphereGeometry(0.04, 14, 10), arm: new THREE.CylinderGeometry(0.01, 0.01, 0.12, 6), eye: new THREE.SphereGeometry(0.006, 6, 4) };
+const SKIN = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.7 }), PANTS = new THREE.MeshStandardMaterial({ color: 0x2e3347, roughness: 0.8 }), EYE = new THREE.MeshBasicMaterial({ color: 0 });
+function npcMake(color, x, y, z, ry) {
+  const g = new THREE.Group(), cloth = new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
+  const part = (geo, mat, px, py, pz, p = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); p.add(m); return m; };
+  part(G.leg, PANTS, -0.02, 0.08, 0); part(G.leg, PANTS, 0.02, 0.08, 0); part(G.torso, cloth, 0, 0.235, 0);
+  const head = part(G.head, SKIN, 0, 0.35, 0); part(G.eye, EYE, -0.014, 0.01, 0.036, head); part(G.eye, EYE, 0.014, 0.01, 0.036, head);
+  const arms = [-1, 1].map((s) => { const p = new THREE.Group(); p.position.set(s * 0.05, 0.3, 0); part(G.arm, cloth, 0, -0.06, 0, p); g.add(p); return p; });
+  g.scale.setScalar(1.2); g.position.set(x, y, z); g.rotation.y = ry; lane.add(g);
+  return { g, armL: arms[0], armR: arms[1], vel: new THREE.Vector3(), mode: "idle", t: 0, ph: Math.random() * 6, home: new THREE.Vector3(x, y, z), ry };
+}
 
-      // pistas de los lados: bolos, y un NPC que lanza en bucle
-      function buildNeighbors() {
-        const wood = new THREE.MeshStandardMaterial({
-            map: woodTex(),
-            roughness: 0.3,
-          }),
-          gut = new THREE.MeshStandardMaterial({ color: 0x2b2b30 });
-        const white = new THREE.MeshStandardMaterial({
-            color: 0xffffff,
-            roughness: 0.3,
-          }),
-          cols = [0x8d5a2b, 0x2a9d8f, 0xe76f51, 0x3a86ff];
-        [-2.4, -1.5, 1.5, 2.4].forEach((x, i) => {
-          const add = (w, px, y, mat) => {
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.2, L), mat);
-            m.position.set(x + px, y, L / 2);
-            lane.add(m);
-          };
-          add(LW, 0, -0.1, wood);
-          add(GW, -(LW / 2 + GW / 2), -0.13, gut);
-          add(GW, LW / 2 + GW / 2, -0.13, gut);
-          const ps = [];
-          for (let r = 0; r < 4; r++)
-            for (let c = 0; c <= r; c++) {
-              const p = new THREE.Mesh(pinGeo, white);
-              p.position.set(
-                x + (c - r / 2) * SP,
-                PIN_H / 2,
-                HEAD_Z + r * SP * 0.866
-              );
-              lane.add(p);
-              ps.push(p);
-            }
-          const b = ballMesh(cols[i]);
-          b.visible = false;
-          lane.add(b);
-          nb.push({
-            x,
-            n: npcMake(cols[(i + 2) % 4], x, FLOOR_Y, -0.35, 0),
-            ps,
-            b,
-            t: i * 1.9,
-            hit: false,
-          });
-        });
-      }
-      function updateNb(dt) {
-        for (const o of nb) {
-          o.t = (o.t + dt) % 8;
-          const t = o.t,
-            a = o.n.armR;
-          a.rotation.x =
-            t > 2 && t < 2.7
-              ? -2.4 * Math.sin(((t - 2) / 0.7) * Math.PI * 0.5)
-              : t >= 2.7 && t < 3.2
-              ? -2.4 * (1 - (t - 2.7) / 0.5)
-              : 0;
-          if (celebT > 0) {
-            const e = clock.elapsedTime,
-              th = 2.5 + 0.35 * Math.sin(e * 18 + o.x);
-            o.n.armL.rotation.set(0, 0, -th);
-            a.rotation.set(0, 0, th);
-            o.n.g.position.y = FLOOR_Y + Math.abs(Math.sin(e * 9 + o.x)) * 0.14;
-          } else {
-            o.n.armL.rotation.z = 0;
-            a.rotation.z = 0;
-            o.n.g.position.y = FLOOR_Y;
-          }
-          o.b.visible = t > 2.6 && t < 4.0;
-          if (o.b.visible)
-            o.b.position.set(
-              o.x,
-              BR,
-              0.05 + ((t - 2.6) / 1.4) * (HEAD_Z - 0.05)
-            );
-          if (t < 1) {
-            o.hit = false;
-            o.ps.forEach((p) => (p.visible = true));
-          }
-          if (t > 4 && !o.hit) {
-            o.hit = true;
-            const k = Math.random() < 0.3 ? 10 : (Math.random() * 10) | 0;
-            o.ps.forEach((p) => (p.visible = Math.random() >= k / 10));
-          }
-        }
-      }
+function buildNpcs() {
+  const cols = [0xe63946, 0x2a9d8f, 0xf4a261, 0x457b9d, 0xe9c46a, 0x9b5de5];
+  [[-1.2, -1.7], [-0.4, -2.3], [0.5, -1.9], [1.3, -2.5], [-0.9, -3.0], [0.9, -3.1]].forEach(([x, z], i) => spectators.push(npcMake(cols[i], x, FLOOR_Y, z, 0)));
+  [-3.3, -2, -0.7, 0.6, 1.9, 3.2].forEach((x, i) => { const n = npcMake(cols[i], x, FLOOR_Y, EV_Z, Math.PI); n.ev = true; n.x0 = x; evNpcs.push(n); });
+  strikeBoard = makeBoard("¡STRIKE!", "#d62839"); spareBoard = makeBoard("¡SEMIPLENO!", "#1f7ae0");
+}
 
-      const BW = 9,
-        BH = 1.4;
-      function textTex(txt, color) {
-        const cv = document.createElement("canvas");
-        cv.width = 2048;
-        cv.height = 320;
-        const g = cv.getContext("2d");
-        g.fillStyle = color;
-        g.fillRect(0, 0, 2048, 320);
-        g.fillStyle = "rgba(255,255,255,.12)";
-        for (let x = -320; x < 2048; x += 120) {
-          g.beginPath();
-          g.moveTo(x, 320);
-          g.lineTo(x + 60, 320);
-          g.lineTo(x + 380, 0);
-          g.lineTo(x + 320, 0);
-          g.fill();
-        }
-        g.lineWidth = 16;
-        g.strokeStyle = "#fff";
-        g.strokeRect(8, 8, 2032, 304);
-        g.font = "bold 230px sans-serif";
-        g.textAlign = "center";
-        g.textBaseline = "middle";
-        g.lineJoin = "round";
-        g.lineWidth = 24;
-        g.strokeStyle = "#000";
-        g.strokeText(txt, 1024, 175);
-        g.fillStyle = "#fff";
-        g.fillText(txt, 1024, 175);
-        return new THREE.CanvasTexture(cv);
-      }
-      function makeBoard(text, color) {
-        const g = new THREE.Group();
-        g.add(
-          new THREE.Mesh(
-            new THREE.BoxGeometry(BW, BH, 0.2),
-            new THREE.MeshStandardMaterial({ color, roughness: 0.5 })
-          )
-        );
-        const tx = new THREE.Mesh(
-          new THREE.PlaneGeometry(BW - 0.1, BH - 0.1),
-          new THREE.MeshBasicMaterial({ map: textTex(text, color) })
-        );
-        tx.position.z = -0.101;
-        tx.rotation.y = Math.PI;
-        g.add(tx);
-        g.visible = false;
-        lane.add(g);
-        return g;
-      }
-      function startEvent(type) {
-        if (ev) ev.b.visible = false;
-        evNpcs.forEach((n) => {
-          if (n.mode === "carried") {
-            n.g.rotation.z = 0;
-            n.mode = "wait";
-          }
-        });
-        const strike = type === "strike",
-          b = strike ? strikeBoard : spareBoard;
-        ev = { type, t: 0, b, speed: strike ? 6.5 : 3.5, touched: new Set() };
-        b.visible = true;
-      }
-      function updateEvent(dt) {
-        if (!ev) return;
-        ev.t += dt;
-        const strike = ev.type === "strike",
-          x = BW / 2 + 5 - ev.t * ev.speed,
-          edge = x - BW / 2;
-        ev.b.position.set(x, FLOOR_Y + BH / 2, EV_Z);
-        for (const n of evNpcs) {
-          const g = n.g;
-          if (n.mode === "carried") {
-            const tt = ev.t * 14 + n.ph;
-            g.position.set(
-              Math.max(edge - 0.12, -8.5),
-              FLOOR_Y + Math.abs(Math.sin(tt)) * 0.04,
-              EV_Z
-            );
-            g.rotation.z = 0.25 * Math.sin(tt);
-            n.armL.rotation.z = -2.4;
-            n.armR.rotation.z = 2.4;
-            if (g.position.x <= -8.5) {
-              g.rotation.z = 0;
-              g.position.y = FLOOR_Y;
-              n.mode = "wait";
-            }
-          } else if (
-            n.mode === "idle" &&
-            !ev.touched.has(n) &&
-            edge <= n.x0 + 0.15
-          ) {
-            ev.touched.add(n);
-            if (strike)
-              launch(
-                n,
-                new THREE.Vector3(
-                  -(8 + Math.random() * 4),
-                  5 + Math.random() * 4,
-                  2 + Math.random() * 3
-                )
-              );
-            // sale volando
-            else n.mode = "carried";
-          }
-        }
-        if (x < -BW / 2 - 5) {
-          ev.b.visible = false;
-          ev = null;
-        }
-      }
+// pistas de los lados: bolos, y un NPC que lanza en bucle
+function buildNeighbors() {
+  const wood = new THREE.MeshStandardMaterial({ map: woodTex(), roughness: 0.3 }), gut = new THREE.MeshStandardMaterial({ color: 0x2b2b30 });
+  const white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 }), cols = [0x8d5a2b, 0x2a9d8f, 0xe76f51, 0x3a86ff];
+  [-2.4, -1.5, 1.5, 2.4].forEach((x, i) => {
+    const add = (w, px, y, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.2, L), mat); m.position.set(x + px, y, L / 2); lane.add(m); };
+    add(LW, 0, -0.1, wood); add(GW, -(LW / 2 + GW / 2), -0.13, gut); add(GW, LW / 2 + GW / 2, -0.13, gut);
+    const ps = [];
+    for (let r = 0; r < 4; r++) for (let c = 0; c <= r; c++) {
+      const p = new THREE.Mesh(pinGeo, white); p.position.set(x + (c - r / 2) * SP, PIN_H / 2, HEAD_Z + r * SP * 0.866); lane.add(p); ps.push(p);
+    }
+    const b = ballMesh(cols[i]); b.visible = false; lane.add(b);
+    nb.push({ x, n: npcMake(cols[(i + 2) % 4], x, FLOOR_Y, -0.35, 0), ps, b, t: i * 1.9, hit: false });
+  });
+}
+function updateNb(dt) {
+  for (const o of nb) {
+    o.t = (o.t + dt) % 8;
+    const t = o.t, a = o.n.armR;
+    a.rotation.x = t > 2 && t < 2.7 ? -2.4 * Math.sin(((t - 2) / 0.7) * Math.PI * 0.5) : t >= 2.7 && t < 3.2 ? -2.4 * (1 - (t - 2.7) / 0.5) : 0;
+    if (celebT > 0) { // los de las pistas vecinas también celebran
+      const e = clock.elapsedTime, th = 2.5 + 0.35 * Math.sin(e * 18 + o.x);
+      o.n.armL.rotation.set(0, 0, -th); a.rotation.set(0, 0, th); o.n.g.position.y = FLOOR_Y + Math.abs(Math.sin(e * 9 + o.x)) * 0.14;
+    } else { o.n.armL.rotation.z = 0; a.rotation.z = 0; o.n.g.position.y = FLOOR_Y; }
+    o.b.visible = t > 2.6 && t < 4.0;
+    if (o.b.visible) o.b.position.set(o.x, BR, 0.05 + ((t - 2.6) / 1.4) * (HEAD_Z - 0.05));
+    if (t < 1) { o.hit = false; o.ps.forEach((p) => (p.visible = true)); }
+    if (t > 4 && !o.hit) { o.hit = true; const k = Math.random() < 0.3 ? 10 : (Math.random() * 10) | 0; o.ps.forEach((p) => (p.visible = Math.random() >= k / 10)); }
+  }
+}
 
-      function launch(n, v) {
-        n.mode = "fly";
-        n.t = 0;
-        n.vel.copy(v);
-      }
-      function updateNpcs(dt, t) {
-        celebT = Math.max(0, celebT - dt);
-        for (const n of [...spectators, ...evNpcs]) {
-          const g = n.g,
-            m = n.mode;
-          if (m === "fly") {
-            n.t += dt;
-            n.vel.y -= 9 * dt;
-            g.position.addScaledVector(n.vel, dt);
-            g.rotation.x += dt * 7;
-            g.rotation.z += dt * 5;
-            g.position.x = clamp(g.position.x, -8.5, 8.5);
-            g.position.z = clamp(g.position.z, -5, 7.2);
-            if (n.t > 0.25 && g.position.y <= FLOOR_Y) {
-              g.position.y = FLOOR_Y + 0.03;
-              g.rotation.set(0, n.ry, Math.PI / 2);
-              n.mode = "down";
-              n.t = 0;
-            }
-          } else if (m === "down") {
-            if ((n.t += dt) > 0.9) {
-              g.position.y = FLOOR_Y;
-              g.rotation.set(0, n.ry, 0);
-              n.mode = "wait";
-            }
-          } else if (m === "wait") {
-            n.armL.rotation.set(0, 0, -0.15);
-            n.armR.rotation.set(0, 0, 0.15);
-            if (!ev) n.mode = "run";
-          } else if (m === "run") {
-            const dx = n.home.x - g.position.x,
-              dz = n.home.z - g.position.z,
-              d = Math.hypot(dx, dz),
-              step = 3.5 * dt;
-            if (d <= step) {
-              g.position.copy(n.home);
-              g.rotation.set(0, n.ry, 0);
-              n.mode = "idle";
-            } else {
-              const sw = Math.sin(t * 14);
-              g.position.x += (dx / d) * step;
-              g.position.z += (dz / d) * step;
-              g.position.y = FLOOR_Y + Math.abs(sw) * 0.05;
-              g.rotation.set(0, Math.atan2(dx, dz), 0);
-              n.armL.rotation.set(sw, 0, -0.2);
-              n.armR.rotation.set(-sw, 0, 0.2);
-            }
-          } else if (m === "idle") {
-            if (celebT > 0) {
-              const th = 2.5 + 0.35 * Math.sin(t * 18 + n.ph);
-              g.position.y = FLOOR_Y + Math.abs(Math.sin(t * 9 + n.ph)) * 0.14;
-              n.armL.rotation.set(0, 0, -th);
-              n.armR.rotation.set(0, 0, th);
-            } else {
-              const a = 0.15 + 0.06 * Math.sin(t * 2 + n.ph);
-              g.position.y = FLOOR_Y;
-              n.armL.rotation.set(0, 0, -a);
-              n.armR.rotation.set(0, 0, a);
-            }
-          }
-        }
-      }
+// carteles Strike / Spare 
+const BW = 9, BH = 1.4; // pancarta
+function textTex(txt, color) {
+  const cv = document.createElement("canvas"); cv.width = 2048; cv.height = 320;
+  const g = cv.getContext("2d");
+  g.fillStyle = color; g.fillRect(0, 0, 2048, 320);
+  g.fillStyle = "rgba(255,255,255,.12)";
+  for (let x = -320; x < 2048; x += 120) { g.beginPath(); g.moveTo(x, 320); g.lineTo(x + 60, 320); g.lineTo(x + 380, 0); g.lineTo(x + 320, 0); g.fill(); }
+  g.lineWidth = 16; g.strokeStyle = "#fff"; g.strokeRect(8, 8, 2032, 304);
+  g.font = "bold 230px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+  g.lineWidth = 24; g.strokeStyle = "#000"; g.strokeText(txt, 1024, 175); g.fillStyle = "#fff"; g.fillText(txt, 1024, 175);
+  return new THREE.CanvasTexture(cv);
+}
+function makeBoard(text, color) {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(BW, BH, 0.2), new THREE.MeshStandardMaterial({ color, roughness: 0.5 })));
+  const tx = new THREE.Mesh(new THREE.PlaneGeometry(BW - 0.1, BH - 0.1), new THREE.MeshBasicMaterial({ map: textTex(text, color) }));
+  tx.position.z = -0.101; tx.rotation.y = Math.PI; g.add(tx);
+  g.visible = false; lane.add(g);
+  return g;
+}
+function startEvent(type) {
+  if (ev) ev.b.visible = false;
+  evNpcs.forEach((n) => { if (n.mode === "carried") { n.g.rotation.z = 0; n.mode = "wait"; } });
+  const strike = type === "strike", b = strike ? strikeBoard : spareBoard;
+  ev = { type, t: 0, b, speed: strike ? 6.5 : 3.5, touched: new Set() }; 
+  b.visible = true;
+}
+function updateEvent(dt) {
+  if (!ev) return;
+  ev.t += dt;
+  const strike = ev.type === "strike", x = BW / 2 + 5 - ev.t * ev.speed, edge = x - BW / 2;
+  ev.b.position.set(x, FLOOR_Y + BH / 2, EV_Z); // cruza de izquierda a derecha (según el jugador)
+  for (const n of evNpcs) {
+    const g = n.g;
+    if (n.mode === "carried") { // semipleno
+      const tt = ev.t * 14 + n.ph;
+      g.position.set(Math.max(edge - 0.12, -8.5), FLOOR_Y + Math.abs(Math.sin(tt)) * 0.04, EV_Z); g.rotation.z = 0.25 * Math.sin(tt);
+      n.armL.rotation.z = -2.4; n.armR.rotation.z = 2.4;
+      if (g.position.x <= -8.5) { g.rotation.z = 0; g.position.y = FLOOR_Y; n.mode = "wait"; }
+    } else if (n.mode === "idle" && !ev.touched.has(n) && edge <= n.x0 + 0.15) {
+      ev.touched.add(n);
+      if (strike) launch(n, new THREE.Vector3(-(8 + Math.random() * 4), 5 + Math.random() * 4, 2 + Math.random() * 3)); // sale volando
+      else n.mode = "carried";
+    }
+  }
+  if (x < -BW / 2 - 5) { ev.b.visible = false; ev = null; }
+}
 
-      function buildHUD() {
-        const c = document.createElement("canvas");
-        c.width = 1024;
-        c.height = 384;
-        hudCtx = c.getContext("2d");
-        hudTex = new THREE.CanvasTexture(c);
-        hud = new THREE.Mesh(
-          new THREE.PlaneGeometry(1.6, 0.6),
-          new THREE.MeshBasicMaterial({ map: hudTex, transparent: true })
-        );
-        hud.position.set(0, 1.55, L + 0.1);
-        hud.rotation.y = Math.PI;
-        lane.add(hud);
+// NPCs: vuelo y reposo 
+function launch(n, v) { n.mode = "fly"; n.t = 0; n.vel.copy(v); }
+// vuelan, caen, esperan a que pase la pancarta y vuelven corriendo a su sitio
+function updateNpcs(dt, t) {
+  celebT = Math.max(0, celebT - dt);
+  for (const n of [...spectators, ...evNpcs]) {
+    const g = n.g, m = n.mode;
+    if (m === "fly") {
+      n.t += dt; n.vel.y -= 9 * dt; g.position.addScaledVector(n.vel, dt); g.rotation.x += dt * 7; g.rotation.z += dt * 5;
+      g.position.x = clamp(g.position.x, -8.5, 8.5); g.position.z = clamp(g.position.z, -5, 7.2);
+      if (n.t > 0.25 && g.position.y <= FLOOR_Y) { g.position.y = FLOOR_Y + 0.03; g.rotation.set(0, n.ry, Math.PI / 2); n.mode = "down"; n.t = 0; }
+    } else if (m === "down") {
+      if ((n.t += dt) > 0.9) { g.position.y = FLOOR_Y; g.rotation.set(0, n.ry, 0); n.mode = "wait"; }
+    } else if (m === "wait") {
+      n.armL.rotation.set(0, 0, -0.15); n.armR.rotation.set(0, 0, 0.15);
+      if (!ev) n.mode = "run";
+    } else if (m === "run") {
+      const dx = n.home.x - g.position.x, dz = n.home.z - g.position.z, d = Math.hypot(dx, dz), step = 3.5 * dt;
+      if (d <= step) { g.position.copy(n.home); g.rotation.set(0, n.ry, 0); n.mode = "idle"; }
+      else {
+        const sw = Math.sin(t * 14);
+        g.position.x += (dx / d) * step; g.position.z += (dz / d) * step; g.position.y = FLOOR_Y + Math.abs(sw) * 0.05;
+        g.rotation.set(0, Math.atan2(dx, dz), 0); n.armL.rotation.set(sw, 0, -0.2); n.armR.rotation.set(-sw, 0, 0.2);
       }
-      function drawHUD(title, rowA, rowB, hint) {
-        const key = [title, rowA, rowB, hint].join("|");
-        if (key === hudLast) return;
-        hudLast = key;
-        const g = hudCtx,
-          W = 1024,
-          H = 384;
-        const fit = (txt, y, size, color) => {
-          g.fillStyle = color;
-          g.font = `bold ${size}px sans-serif`;
-          while (g.measureText(txt).width > W - 60 && size > 18) {
-            size -= 2;
-            g.font = `bold ${size}px sans-serif`;
-          }
-          g.fillText(txt, W / 2, y);
-        };
-        g.clearRect(0, 0, W, H);
-        g.fillStyle = "rgba(0,0,0,0.65)";
-        g.fillRect(0, 0, W, H);
-        g.textAlign = "center";
-        fit(title, 70, 54, "#fff");
-        fit(rowA, 135, 36, "#ddd");
-        fit(rowB, 185, 36, "#ddd");
-        fit(hint, 300, 50, "#ffd24a");
-        hudTex.needsUpdate = true;
-      }
+    } else if (m === "idle") {
+      if (celebT > 0) { // celebración
+        const th = 2.5 + 0.35 * Math.sin(t * 18 + n.ph);
+        g.position.y = FLOOR_Y + Math.abs(Math.sin(t * 9 + n.ph)) * 0.14; n.armL.rotation.set(0, 0, -th); n.armR.rotation.set(0, 0, th);
+      } else { const a = 0.15 + 0.06 * Math.sin(t * 2 + n.ph); g.position.y = FLOOR_Y; n.armL.rotation.set(0, 0, -a); n.armR.rotation.set(0, 0, a); }
+    }
+  }
+}
 
-      function makePins() {
-        pins.forEach((p) => {
-          phys.removeRigidBody(p.body);
-          lane.remove(p.mesh);
-        });
-        pins = [];
-        const white = new THREE.MeshStandardMaterial({
-            color: 0xffffff,
-            roughness: 0.3,
-          }),
-          red = new THREE.MeshBasicMaterial({ color: 0xd62839 });
-        for (let r = 0; r < 4; r++)
-          for (let c = 0; c <= r; c++) {
-            const x = (c - r / 2) * SP,
-              z = HEAD_Z + r * SP * 0.866;
-            const mesh = new THREE.Mesh(pinGeo, white),
-              ring = new THREE.Mesh(pinRing, red);
-            ring.position.y = 0.045;
-            mesh.add(ring);
-            mesh.castShadow = true;
-            mesh.position.set(x, PIN_H / 2, z);
-            lane.add(mesh);
-            const shape = new A.btCylinderShape(
-              new A.btVector3(PIN_R, PIN_H / 2, PIN_R)
-            );
-            shape.setMargin(0.005);
-            pins.push({
-              mesh,
-              body: body(shape, 0.2, x, PIN_H / 2 + 0.002, z),
-            });
-          }
-        standingBefore = 10;
-      }
+// marcador VR 
+function buildHUD() {
+  const c = document.createElement("canvas"); c.width = 1024; c.height = 384;
+  hudCtx = c.getContext("2d"); hudTex = new THREE.CanvasTexture(c);
+  hud = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.6), new THREE.MeshBasicMaterial({ map: hudTex, transparent: true }));
+  hud.position.set(0, 1.55, L + 0.1); hud.rotation.y = Math.PI; lane.add(hud);
+}
+function drawHUD(title, rowA, rowB, hint) {
+  const key = [title, rowA, rowB, hint].join("|");
+  if (key === hudLast) return; hudLast = key;
+  const g = hudCtx, W = 1024, H = 384;
+  const fit = (txt, y, size, color) => { g.fillStyle = color; g.font = `bold ${size}px sans-serif`; while (g.measureText(txt).width > W - 60 && size > 18) { size -= 2; g.font = `bold ${size}px sans-serif`; } g.fillText(txt, W / 2, y); };
+  g.clearRect(0, 0, W, H); g.fillStyle = "rgba(0,0,0,0.65)"; g.fillRect(0, 0, W, H); g.textAlign = "center";
+  fit(title, 70, 54, "#fff"); fit(rowA, 135, 36, "#ddd"); fit(rowB, 185, 36, "#ddd"); fit(hint, 300, 50, "#ffd24a");
+  hudTex.needsUpdate = true;
+}
 
-      function grab(c) {
-        if (mode === "ar") return arTap();
-        if (state === "over") return restart();
-        if (state !== "ready" || held) return;
-        held = {
-          c,
-          hist: [],
-          last: new THREE.Vector3(),
-          w: new THREE.Vector3(),
-        };
-        heldMesh.visible = ghost.visible = guide.visible = true;
-      }
-      function trackHand() {
-        held.c.getWorldPosition(_o);
-        held.w.copy(_o);
-        const p = lane.worldToLocal(_o.clone()),
-          now = performance.now();
-        held.last.copy(p);
-        held.hist.push({ t: now, p });
-        while (held.hist.length > 1 && now - held.hist[0].t > 150)
-          held.hist.shift();
-        heldMesh.position.copy(held.w);
-        startX = clamp(p.x, -0.2, 0.2);
-      }
-      function release() {
-        const h = held;
-        held = null;
-        heldMesh.visible = ghost.visible = guide.visible = false;
-        const a = h.hist[0],
-          b = h.hist[h.hist.length - 1],
-          dt = (b.t - a.t) / 1000;
-        const v =
-          dt > 0.03
-            ? b.p.clone().sub(a.p).divideScalar(dt)
-            : new THREE.Vector3();
-        if (v.z > 1.2)
-          throwBall(startX, Math.tan(aimAng), clamp(v.z * 1.3, 3, 7));
-        else backShot(h.w);
-      }
-      function throwBall(sx, dirX, speed) {
-        const mesh = ballMesh();
-        lane.add(mesh);
-        const b = body(new A.btSphereShape(BR), 3, sx, BR + 0.003, 0.05);
-        b.setFriction(0.3);
-        b.setRestitution(0.1);
-        const v = new THREE.Vector3(dirX, 0, 1)
-          .normalize()
-          .multiplyScalar(speed);
-        b.setLinearVelocity(new A.btVector3(v.x, 0, v.z));
-        b.activate(true);
-        ball = { mesh, body: b };
-        state = "rolling";
-        rollT = 0;
-      }
-      function killBall() {
-        phys.removeRigidBody(ball.body);
-        lane.remove(ball.mesh);
-        ball = null;
-      }
+// bolos 
+function makePins() {
+  pins.forEach((p) => { phys.removeRigidBody(p.body); lane.remove(p.mesh); }); pins = [];
+  const white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 }), red = new THREE.MeshBasicMaterial({ color: 0xd62839 });
+  for (let r = 0; r < 4; r++) for (let c = 0; c <= r; c++) {
+    const x = (c - r / 2) * SP, z = HEAD_Z + r * SP * 0.866;
+    const mesh = new THREE.Mesh(pinGeo, white), ring = new THREE.Mesh(pinRing, red);
+    ring.position.y = 0.045; mesh.add(ring); mesh.castShadow = true; mesh.position.set(x, PIN_H / 2, z); lane.add(mesh);
+    const shape = new A.btCylinderShape(new A.btVector3(PIN_R, PIN_H / 2, PIN_R)); shape.setMargin(0.005);
+    pins.push({ mesh, body: body(shape, 0.2, x, PIN_H / 2 + 0.002, z) });
+  }
+  standingBefore = 10;
+}
 
-      function backShot(from) {
-        const c = spectators.filter((s) => s.mode === "idle"),
-          n = c[(Math.random() * c.length) | 0];
-        msg = "¡La soltaste antes de tiempo!";
-        msgT = 3;
-        if (!n) return;
-        const mesh = ballMesh();
-        scene.add(mesh);
-        const to = n.g.position.clone().add(new THREE.Vector3(0, 0.3, 0));
-        lane.localToWorld(to);
-        flight = { mesh, from: from.clone(), to, t: 0, n };
-      }
-      function updateFlight(dt) {
-        if (!flight) return;
-        flight.t += dt / 0.6;
-        const t = Math.min(1, flight.t);
-        flight.mesh.position.lerpVectors(flight.from, flight.to, t);
-        flight.mesh.position.y += Math.sin(Math.PI * t) * 0.4;
-        if (flight.t >= 1) {
-          scene.remove(flight.mesh);
-          launch(
-            flight.n,
-            new THREE.Vector3((Math.random() - 0.5) * 4, 4.5, -6)
-          );
-          msg = "¡Has mandado a volar a un espectador!";
-          msgT = 3.5;
-          flight = null;
-        }
-      }
+// agarrar, lanzar y soltar antes de tiempo
+function grab(c) {
+  if (handheld) return arTap();
+  if (state === "over") return restart();
+  if (state !== "ready" || held) return;
+  held = { c, hist: [], last: new THREE.Vector3(), w: new THREE.Vector3() };
+  heldMesh.visible = ghost.visible = guide.visible = true;
+}
+function trackHand() {
+  held.c.getWorldPosition(_o); held.w.copy(_o);
+  const p = lane.worldToLocal(_o.clone()), now = performance.now();
+  held.last.copy(p); held.hist.push({ t: now, p });
+  while (held.hist.length > 1 && now - held.hist[0].t > 150) held.hist.shift();
+  heldMesh.position.copy(held.w);
+  startX = clamp(p.x, -0.2, 0.2);
+}
+function release() {
+  const h = held; held = null; heldMesh.visible = ghost.visible = guide.visible = false;
+  const a = h.hist[0], b = h.hist[h.hist.length - 1], dt = (b.t - a.t) / 1000;
+  const v = dt > 0.03 ? b.p.clone().sub(a.p).divideScalar(dt) : new THREE.Vector3();
+  if (v.z > 1.2) throwBall(startX, Math.tan(aimAng), clamp(v.z * 1.3, 3, 7));
+  else backShot(h.w);
+}
+function throwBall(sx, dirX, speed) {
+  const mesh = ballMesh(); lane.add(mesh);
+  const b = body(new A.btSphereShape(BR), 3, sx, BR + 0.003, 0.05);
+  b.setFriction(0.3); b.setRestitution(0.1);
+  const v = new THREE.Vector3(dirX, 0, 1).normalize().multiplyScalar(speed);
+  b.setLinearVelocity(new A.btVector3(v.x, 0, v.z)); b.activate(true);
+  ball = { mesh, body: b }; state = "rolling"; rollT = 0;
+}
+function killBall() { phys.removeRigidBody(ball.body); lane.remove(ball.mesh); ball = null; }
 
-      // modo AR
-      let startX = 0,
-        aimAng = 0,
-        aimBtn = 0;
-      function updateGuide() {
-        ghost.position.set(startX, BR, 0.05);
-        guide.geometry.setFromPoints([
-          new THREE.Vector3(startX, 0.01, 0.05),
-          new THREE.Vector3(
-            startX + Math.tan(aimAng) * (HEAD_Z - 0.05),
-            0.01,
-            HEAD_Z
-          ),
-        ]);
-      }
-      function readStick(dt) {
-        let x = aimBtn;
-        const s = renderer.xr.getSession();
-        if (s)
-          for (const src of s.inputSources)
-            if (src.handedness === "left" && src.gamepad) {
-              const a = src.gamepad.axes[2] || 0;
-              if (Math.abs(a) > 0.15) x = a;
-            }
-        aimAng = clamp(aimAng - x * dt * 0.5, -0.15, 0.15);
-      }
-      function arTap() {
-        if (state === "place") {
-          if (!target.visible) return;
-          camera.updateMatrixWorld(true);
-          camera.getWorldDirection(_d);
-          lane.position.setFromMatrixPosition(target.matrix);
-          lane.position.y += LIFT;
-          lane.rotation.y = Math.atan2(_d.x, _d.z);
-          lane.visible = true;
-          target.visible = false;
-          state = "ready";
-        } else if (state === "ready") {
-          throwBall(startX, Math.tan(aimAng), 4.5);
-        } else if (state === "over") restart();
-      }
-      function hitTest(fx) {
-        const s = renderer.xr.getSession();
-        if (!hts && !htsReq) {
-          htsReq = true;
-          s.requestReferenceSpace("viewer")
-            .then((v) => s.requestHitTestSource({ space: v }))
-            .then((src) => (hts = src))
-            .catch(() => {});
-        } else if (hts && state === "place") {
-          const r = fx.getHitTestResults(hts);
-          target.visible = r.length > 0;
-          if (r.length)
-            target.matrix.fromArray(
-              r[0].getPose(renderer.xr.getReferenceSpace()).transform.matrix
-            );
-        }
-      }
+// tirada nula: la bola sale hacia atrás y se lleva por delante a un espectador
+function backShot(from) {
+  const c = spectators.filter((s) => s.mode === "idle"), n = c[(Math.random() * c.length) | 0];
+  msg = "¡La soltaste antes de tiempo!"; msgT = 3;
+  if (!n) return;
+  const mesh = ballMesh(); scene.add(mesh);
+  const to = n.g.position.clone().add(new THREE.Vector3(0, 0.3, 0)); lane.localToWorld(to);
+  flight = { mesh, from: from.clone(), to, t: 0, n };
+}
+function updateFlight(dt) {
+  if (!flight) return;
+  flight.t += dt / 0.6;
+  const t = Math.min(1, flight.t);
+  flight.mesh.position.lerpVectors(flight.from, flight.to, t); flight.mesh.position.y += Math.sin(Math.PI * t) * 0.4;
+  if (flight.t >= 1) {
+    scene.remove(flight.mesh);
+    launch(flight.n, new THREE.Vector3((Math.random() - 0.5) * 4, 4.5, -6));
+    msg = "¡Has mandado a volar a un espectador!"; msgT = 3.5; flight = null;
+  }
+}
 
-      function evaluate() {
-        const up = new THREE.Vector3();
-        let stand = 0;
-        pins = pins.filter((p) => {
-          up.set(0, 1, 0).applyQuaternion(p.mesh.quaternion);
-          if (
-            up.y > 0.9 &&
-            p.mesh.position.y > 0.07 &&
-            p.mesh.position.z < L - 0.1
-          ) {
-            stand++;
-            return true;
-          }
-          phys.removeRigidBody(p.body);
-          lane.remove(p.mesh);
-          return false;
-        });
-        killBall();
-        const k = standingBefore - stand;
-        standingBefore = stand;
-        record(k);
-        msgT = 3.5;
-      }
-      function record(k) {
-        const pk = rolls[rolls.length - 1];
-        const fresh =
-          frame < 10
-            ? ballNo === 1
-            : ballNo === 1 ||
-              (ballNo === 2 && t10[0] === 10) ||
-              (ballNo === 3 && (t10[1] === 10 || t10[0] + t10[1] === 10));
-        const strike = k === 10 && fresh;
-        const spare =
-          !strike &&
-          ((ballNo === 2 && pk !== 10 && pk + k === 10) ||
-            (frame === 10 &&
-              ballNo === 3 &&
-              t10[0] === 10 &&
-              t10[1] < 10 &&
-              t10[1] + k === 10));
-        rolls.push(k);
-        msg = strike
-          ? "¡Strike!"
-          : spare
-          ? "¡Semipleno!"
-          : k === 0
-          ? "¡Ni uno!"
-          : `${k} pines`;
-        if (strike || spare) {
-          celebT = 3.5;
-          startEvent(strike ? "strike" : "spare");
-        }
-        const next = () => {
-          frame++;
-          ballNo = 1;
-          makePins();
-        };
-        if (frame < 10) {
-          frames[frame - 1] = (frames[frame - 1] || []).concat(k);
-          if (ballNo === 1 && k < 10) ballNo = 2;
-          else next();
-        } else {
-          t10.push(k);
-          frames[9] = t10.slice();
-          const n = t10.length;
-          if (n === 1) {
-            if (k === 10) makePins();
-            ballNo = 2;
-          } else if (n === 2) {
-            if (t10[0] === 10) {
-              if (k === 10) makePins();
-              ballNo = 3;
-            } else if (t10[0] + k === 10) {
-              makePins();
-              ballNo = 3;
-            } else state = "over";
-          } else state = "over";
-        }
-        if (state !== "over") state = "ready";
-        else msg += ` · Final: ${score()} puntos`;
-      }
-      function score() {
-        const r = rolls;
-        let s = 0,
-          i = 0;
-        for (let f = 0; f < 10 && r[i] !== undefined; f++) {
-          if (r[i] === 10) {
-            s += 10 + (r[i + 1] || 0) + (r[i + 2] || 0);
-            i++;
-          } else if (r[i + 1] !== undefined && r[i] + r[i + 1] === 10) {
-            s += 10 + (r[i + 2] || 0);
-            i += 2;
-          } else {
-            s += r[i] + (r[i + 1] || 0);
-            i += 2;
-          }
-        }
-        return s;
-      }
-      function restart() {
-        if (ball) killBall();
-        held = null;
-        heldMesh.visible = ghost.visible = guide.visible = false;
-        rolls = [];
-        frames = [];
-        frame = 1;
-        ballNo = 1;
-        t10 = [];
-        msg = "";
-        msgT = 0;
-        if (ev) {
-          ev.b.visible = false;
-          ev = null;
-        }
-        [...spectators, ...evNpcs].forEach((n) => {
-          n.mode = "idle";
-          n.g.position.copy(n.home);
-          n.g.rotation.set(0, n.ry, 0);
-        });
-        makePins();
-        state = lane.visible ? "ready" : "place";
-      }
-      function updateUI() {
-        const sym = (a, i, arr) =>
-          a === 10
-            ? "X"
-            : i > 0 && arr[i - 1] !== 10 && arr[i - 1] + a === 10
-            ? "/"
-            : a || "-";
-        const fr = frames.map((f, i) => `${i + 1}: ${f.map(sym).join(" ")}`);
-        const hint =
-          msgT > 0 || state === "over"
-            ? msg + (state === "over" ? " · Gatillo: reiniciar" : "")
-            : state === "ready"
-            ? held
-              ? "Balancea el brazo hacia delante y suelta"
-              : "Stick izq.: dirección · Gatillo: agarrar la bola"
-            : "";
-        drawHUD(
-          `Frame ${Math.min(
-            frame,
-            10
-          )}/10 · bola ${ballNo} · ${score()} puntos`,
-          fr.slice(0, 5).join("   ") || "Sin tiradas aún",
-          fr.slice(5).join("   "),
-          hint
-        );
-        if (mode === "ar") {
-          $("top").textContent = `Frame ${Math.min(
-            frame,
-            10
-          )}/10 · bola ${ballNo} · ${score()} pts   ${fr.join("  ")}`;
-          $("hint").textContent =
-            msgT > 0 || state === "over"
-              ? msg
-              : state === "place"
-              ? target.visible
-                ? "Toca para colocar la pista (se aleja de ti)"
-                : "Mueve el móvil para detectar el suelo"
-              : state === "ready"
-              ? "◀ ▶ orientan la bola · toca para lanzar"
-              : "";
-        }
-      }
+// modo AR
+let startX = 0, aimAng = 0, aimBtn = 0; // dirección de la bola: la fija el stick izquierdo (o ◀ ▶ en AR), no la cámara
+function updateGuide() {
+  ghost.position.set(startX, BR, 0.05);
+  guide.geometry.setFromPoints([new THREE.Vector3(startX, 0.01, 0.05), new THREE.Vector3(startX + Math.tan(aimAng) * (HEAD_Z - 0.05), 0.01, HEAD_Z)]);
+}
+const btnPrev = {};
+function placeInFront() { // gafas: la pista aparece sobre tu suelo, delante de ti
+  camera.updateMatrixWorld(true); camera.getWorldDirection(_d); camera.getWorldPosition(_o); _d.y = 0;
+  if (_d.lengthSq() < 0.01) _d.set(0, 0, -1);
+  _d.normalize();
+  lane.position.set(_o.x + _d.x * 0.8, LIFT, _o.z + _d.z * 0.8);
+  lane.rotation.y = Math.atan2(_d.x, _d.z); lane.visible = true;
+}
+function readStick(dt) {
+  let x = aimBtn;
+  const s = renderer.xr.getSession();
+  if (s) for (const src of s.inputSources) if (src.handedness === "left" && src.gamepad) {
+    const gp = src.gamepad, a = gp.axes[2] || 0;
+    if (Math.abs(a) > 0.15) x = a;
+    const bX = !!(gp.buttons[4] && gp.buttons[4].pressed), bY = !!(gp.buttons[5] && gp.buttons[5].pressed);
+    if (bX && !btnPrev.x) restart();               // X: reiniciar partida
+    if (bY && !btnPrev.y && !handheld) pendingPlace = true; // Y: recolocar la pista delante de ti
+    btnPrev.x = bX; btnPrev.y = bY;
+  }
+  aimAng = clamp(aimAng - x * dt * 0.5, -0.15, 0.15); // stick a la derecha = bola hacia tu derecha
+}
+function arTap() {
+  if (state === "place") {
+    if (!target.visible) return;
+    camera.updateMatrixWorld(true); camera.getWorldDirection(_d);
+    lane.position.setFromMatrixPosition(target.matrix); lane.position.y += LIFT;
+    lane.rotation.y = Math.atan2(_d.x, _d.z); lane.visible = true; target.visible = false; state = "ready";
+  } else if (state === "ready") { throwBall(startX, Math.tan(aimAng), 4.5); }
+  else if (state === "over") restart();
+}
+function hitTest(fx) {
+  const s = renderer.xr.getSession();
+  if (!hts && !htsReq) {
+    htsReq = true;
+    s.requestReferenceSpace("viewer").then((v) => s.requestHitTestSource({ space: v })).then((src) => (hts = src)).catch(() => {});
+  } else if (hts && state === "place") {
+    const r = fx.getHitTestResults(hts);
+    target.visible = r.length > 0;
+    if (r.length) target.matrix.fromArray(r[0].getPose(renderer.xr.getReferenceSpace()).transform.matrix);
+  }
+}
 
-      function render(ts, fx) {
-        if (mode === "ar" && fx) hitTest(fx);
-        const dt = Math.min(clock.getDelta(), 0.05),
-          t = clock.elapsedTime;
-        phys.stepSimulation(dt, 20, 1 / 120);
-        pins.forEach(sync);
-        if (ball) sync(ball);
-        if (state === "rolling" && (rollT += dt) > 5.5) evaluate();
-        if (held) trackHand();
-        readStick(dt);
-        const rdy = state === "ready" && lane.visible;
-        guide.visible = rdy;
-        ghost.visible = rdy && (mode === "ar" || !!held);
-        if (rdy) updateGuide();
-        updateFlight(dt);
-        updateEvent(dt);
-        updateNpcs(dt, t);
-        updateNb(dt);
-        updateHall(t);
-        msgT -= dt;
-        if ((uiT -= dt) <= 0) {
-          uiT = 0.15;
-          updateUI();
-        }
-        renderer.render(scene, camera);
-      }
+// reglas 
+function evaluate() {
+  const up = new THREE.Vector3(); let stand = 0;
+  pins = pins.filter((p) => {
+    up.set(0, 1, 0).applyQuaternion(p.mesh.quaternion);
+    if (up.y > 0.9 && p.mesh.position.y > 0.07 && p.mesh.position.z < L - 0.1) { stand++; return true; }
+    phys.removeRigidBody(p.body); lane.remove(p.mesh); return false;
+  });
+  killBall();
+  const k = standingBefore - stand; standingBefore = stand;
+  record(k); msgT = 3.5;
+}
+function record(k) {
+  const pk = rolls[rolls.length - 1];
+  const fresh = frame < 10 ? ballNo === 1 : ballNo === 1 || (ballNo === 2 && t10[0] === 10) || (ballNo === 3 && (t10[1] === 10 || t10[0] + t10[1] === 10));
+  const strike = k === 10 && fresh;
+  const spare = !strike && ((ballNo === 2 && pk !== 10 && pk + k === 10) || (frame === 10 && ballNo === 3 && t10[0] === 10 && t10[1] < 10 && t10[1] + k === 10));
+  rolls.push(k);
+  msg = strike ? "¡Strike!" : spare ? "¡Semipleno!" : k === 0 ? "¡Ni uno!" : `${k} pines`;
+  if (strike || spare) { celebT = 3.5; startEvent(strike ? "strike" : "spare"); } 
+  const next = () => { frame++; ballNo = 1; makePins(); };
+  if (frame < 10) {
+    frames[frame - 1] = (frames[frame - 1] || []).concat(k);
+    if (ballNo === 1 && k < 10) ballNo = 2; else next();
+  } else {
+    t10.push(k); frames[9] = t10.slice();
+    const n = t10.length;
+    if (n === 1) { if (k === 10) makePins(); ballNo = 2; }
+    else if (n === 2) {
+      if (t10[0] === 10) { if (k === 10) makePins(); ballNo = 3; }
+      else if (t10[0] + k === 10) { makePins(); ballNo = 3; }
+      else state = "over";
+    } else state = "over";
+  }
+  if (state !== "over") state = "ready"; else msg += ` · Final: ${score()} puntos`;
+}
+function score() {
+  const r = rolls; let s = 0, i = 0;
+  for (let f = 0; f < 10 && r[i] !== undefined; f++) {
+    if (r[i] === 10) { s += 10 + (r[i + 1] || 0) + (r[i + 2] || 0); i++; }
+    else if (r[i + 1] !== undefined && r[i] + r[i + 1] === 10) { s += 10 + (r[i + 2] || 0); i += 2; }
+    else { s += r[i] + (r[i + 1] || 0); i += 2; }
+  }
+  return s;
+}
+function restart() {
+  if (ball) killBall();
+  held = null; heldMesh.visible = ghost.visible = guide.visible = false;
+  rolls = []; frames = []; frame = 1; ballNo = 1; t10 = []; msg = ""; msgT = 0;
+  if (ev) { ev.b.visible = false; ev = null; }
+  [...spectators, ...evNpcs].forEach((n) => { n.mode = "idle"; n.g.position.copy(n.home); n.g.rotation.set(0, n.ry, 0); });
+  makePins(); state = lane.visible ? "ready" : "place";
+}
+function updateUI() {
+  const sym = (a, i, arr) => (a === 10 ? "X" : i > 0 && arr[i - 1] !== 10 && arr[i - 1] + a === 10 ? "/" : a || "-");
+  const fr = frames.map((f, i) => `${i + 1}: ${f.map(sym).join(" ")}`);
+  const hint = msgT > 0 || state === "over" ? msg + (state === "over" ? " · Gatillo: reiniciar" : "")
+    : state === "ready" ? (held ? "Balancea el brazo hacia delante y suelta" : "Stick izq.: dirección · Gatillo: agarrar la bola") : "";
+  drawHUD(`Frame ${Math.min(frame, 10)}/10 · bola ${ballNo} · ${score()} puntos`, fr.slice(0, 5).join("   ") || "Sin tiradas aún", fr.slice(5).join("   "), hint);
+  if (handheld) {
+    $("top").textContent = `Frame ${Math.min(frame, 10)}/10 · bola ${ballNo} · ${score()} pts   ${fr.join("  ")}`;
+    $("hint").textContent = msgT > 0 || state === "over" ? msg : state === "place" ? (target.visible ? "Toca para colocar la pista (se aleja de ti)" : "Mueve el móvil para detectar el suelo") : state === "ready" ? "◀ ▶ orientan la bola · toca para lanzar" : "";
+  }
+}
 
-      Ammo().then((lib) => {
-        A = lib;
-        init();
-      });
-    </script>
-  </body>
+// bucle
+function render(ts, fx) {
+  try { frameStep(fx); } catch (e) { showErr(e); }
+}
+function frameStep(fx) {
+  if (handheld && fx) hitTest(fx);
+  if (pendingPlace && fx) { pendingPlace = false; placeInFront(); }
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  phys.stepSimulation(dt, 20, 1 / 120);
+  pins.forEach(sync); if (ball) sync(ball);
+  if (state === "rolling" && (rollT += dt) > 5.5) evaluate();
+  if (held) trackHand();
+  readStick(dt);
+  const rdy = state === "ready" && lane.visible;
+  guide.visible = rdy; ghost.visible = rdy && (handheld || !!held);
+  if (rdy) updateGuide();
+  updateFlight(dt); updateEvent(dt); updateNpcs(dt, t); updateNb(dt); updateHall(t);
+  msgT -= dt;
+  if ((uiT -= dt) <= 0) { uiT = 0.15; updateUI(); }
+  renderer.render(scene, camera);
+}
+
+Ammo().then((lib) => { A = lib; init(); });
+</script>
+</body>
 </html>
